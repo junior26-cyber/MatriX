@@ -1,7 +1,21 @@
-﻿Django==5.2.20
+# Runtime — versions pinned for reproducible local setup (SQLite).
+Django==5.2.20
 django-environ==0.12.0
 django-htmx==1.27.0
 django-tailwind-cli==4.11.0
 gunicorn==23.0.0
 whitenoise==6.11.0
-psycopg[binary]==3.2.12
+argon2-cffi==25.1.0
+django-axes==9.1.1
+django-csp==4.0
+django-otp==1.8.1
+django-ratelimit==4.1.0
+
+# Development and quality tools.
+pytest==9.1.0
+pytest-django==4.12.0
+coverage==7.13.1
+ruff==0.17.8
+bandit==1.9.2
+pip-audit==2.10.0
+pre-commit==4.5.0

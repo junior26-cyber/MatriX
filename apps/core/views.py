@@ -4,5 +4,5 @@ from django.shortcuts import render
 
 @login_required
 def accueil(request):
-    """Affiche la première page authentifiée de l'application."""
+    """Affiche l'espace de travail après authentification."""
     return render(request, "core/accueil.html")

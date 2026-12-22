@@ -1,13 +1,12 @@
 # Hypothèses et points à confirmer
 
-| Point | Choix retenu | Raison | Où modifier |
+| Point | Choix provisoire | Raison | Configuration prévue |
 |---|---|---|---|
-| Devise | FCFA (XOF), montants entiers | Cahier des charges et marché cible | Paramètres entreprise, phase 2 |
-| Base locale | SQLite par défaut, PostgreSQL 16 avec Docker | Démarrage rapide prévu par le prompt ; PostgreSQL reste la cible | `.env` (`DATABASE_URL`) |
-| Configuration de développement | `DEBUG=True` dans `config.settings.dev` | Itération locale ; production a son module dédié | `config/settings/dev.py` |
-| Seuil de caisse de 200 000 | Aucun comportement activé avant clarification | Le cahier indique que la signification reste à préciser | Paramètre `seuil_caisse`, phase 2 |
-| Paiements mixtes | Désactivés par défaut | À valider par l'entreprise | Paramètre `paiement_mixte_actif`, phase 2 |
-| Historique conservé | Durée à définir ; ne pas purger par défaut | Le cahier laisse ce point à confirmer et l'audit doit rester traçable | Paramètre `duree_historique`, phase 2 |
-| Équipements | Interface tablette d'abord, responsive | Compatibilité des équipements à confirmer | `static/css/app.css` |
-| Réception de commande | Validation Responsable avant effet sur le stock | Hypothèse explicitement prescrite par le prompt | Service de réception, phase 7 |
-| Runtime des assets | Ressources locales uniquement ; pas de CDN | CSP stricte exigée | `static/` et templates |
+| Devise | XOF, montants entiers | Cahier des charges | Paramètres entreprise |
+| Base locale | SQLite | Demande de démarrage simplifié | `DATABASE_URL` |
+| Base cible ultérieure | PostgreSQL 16 | Stack cible du prompt | Dépendance `psycopg` et `DATABASE_URL` |
+| Seuil caisse 200 000 | Désactivé tant que non clarifié | Signification inconnue dans le cahier | Paramètre `seuil_caisse` |
+| Paiements mixtes | Désactivés par défaut | À valider par l'entreprise | `paiement_mixte_actif` |
+| Historique | Aucune purge automatique | Durée non confirmée et audit à préserver | `duree_historique` |
+| Compatibilité matériel | Tablette d'abord, responsive | Équipements à confirmer | Styles de l'interface |
+| Validation d'une réception | Responsable avant effet stock | Règle proposée par le prompt | Service de réception |

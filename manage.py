@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Point d'entrée des commandes Django."""
+"""Commandes de gestion Django pour Atelier IT."""
 import os
 import sys
 
