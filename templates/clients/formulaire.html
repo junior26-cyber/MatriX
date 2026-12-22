@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block title %}Nouveau client · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><section class="welcome"><h1>Nouveau client</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button-primary">Enregistrer</button></form></section></main>{% endblock %}

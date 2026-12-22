@@ -29,6 +29,9 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_static",
     "apps.comptes",
     "apps.journal",
+    "apps.stock",
+    "apps.clients",
+    "apps.ventes",
     "apps.core",
 ]
 

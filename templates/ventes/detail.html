@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Document {{ facture.numero|default:"brouillon" }} · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_factures' %}">Documents</a></nav>
+  <section class="welcome">
+    <p class="eyebrow">{{ facture.get_type_document_display }} · {{ facture.get_statut_display }}</p>
+    <h1>{{ facture.numero|default:"Brouillon" }}</h1>
+    <p>Client : {{ facture.client.nom }}{% if facture.document_source %} · Issu de {{ facture.document_source.numero|default:"un brouillon" }}{% endif %}</p>
+    <div class="table-wrap"><table><thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>
+    {% for l in facture.lignes.all %}<tr><td>{{ l.designation }}</td><td>{{ l.quantite }} {{ l.unite }}</td><td>{{ l.prix_unitaire }}</td><td>{{ l.total_ligne }}</td></tr>{% empty %}<tr><td colspan="4">Aucune ligne.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p>Total brut : {{ facture.total_brut }} FCFA · Remise : {{ facture.montant_remise }} FCFA · <strong>Total net : {{ facture.total_net }} FCFA</strong></p>
+    {% if editable %}
+      <h2>Ajouter un produit</h2><form method="post">{% csrf_token %}{{ ligne_form.as_p }}<button class="button-primary" name="action" value="ligne">Ajouter</button></form>
+      <h2>Remise</h2><form method="post">{% csrf_token %}{{ remise_form.as_p }}<button class="button-primary" name="action" value="remise">Appliquer</button></form>
+      <form method="post">{% csrf_token %}<button class="button-primary" name="action" value="soumettre">Soumettre le document</button></form>
+    {% endif %}
+    {% if user.profil == "VENTE" and facture.statut == "VALIDEE" and facture.type_document != "FACTURE" %}
+      <h2>Convertir en facture</h2><form method="post" action="{% url 'convertir_document' facture.pk 'FACTURE' %}">{% csrf_token %}<button class="button-primary">Créer une facture brouillon</button></form>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

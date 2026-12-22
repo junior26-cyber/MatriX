@@ -12,7 +12,11 @@
       {% if user.is_verified %}<p class="security-note">Double authentification activée</p>{% else %}<p class="phase-note"><a href="{% url 'configurer_2fa' %}">Activer la double authentification (facultatif)</a></p>{% endif %}
     {% endif %}
     <div class="welcome-line"></div>
-    <p class="phase-note">Les modules métier seront ajoutés dans les prochaines phases.</p>
+    <div class="welcome-line"></div>
+    <p><a class="button-primary inline-button" href="{% url 'liste_produits' %}">Catalogue stock</a>
+    {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'liste_inventaires' %}">Inventaires</a>{% endif %}
+    {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'liste_clients' %}">Clients</a>{% endif %}
+    {% if user.profil == "VENTE" or user.profil == "STOCK" or user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'liste_factures' %}">Ventes</a>{% endif %}</p>
   </section>
 </main>
 {% endblock %}
