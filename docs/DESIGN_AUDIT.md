@@ -21,7 +21,7 @@ Audit de départ réalisé le 22 décembre 2026 avant la phase 1 de la refonte. 
 | P0 | Établir une palette et des tokens cohérents avant de multiplier les composants | Phase 1 : `static/css/tokens.css`, thèmes clair/sombre et composants de base |
 | P0 | Ajouter le mode sombre sans assouplir CSP ni ajouter de script inline | Phase 1 : variables CSS, préférence système, bascule locale mémorisée dans `static/js/app.js` |
 | P1 | Réduire les écarts de structure et améliorer les parcours communs | Phase 2 : navigation, barre supérieure, recherche, validations et responsive |
-| P1 | Remplacer les visualisations isolées par un socle de graphiques cohérent et autorisé par profil | Phase 3 puis phase 4 : Chart.js auto-hébergé, agrégations et tests des périmètres |
+| P1 | Remplacer les visualisations isolées par un socle de graphiques cohérent et autorisé par profil | Terminé : Chart.js auto-hébergé, agrégations filtrées et tests des périmètres |
 | P1 | Améliorer la densité et la lisibilité des formulaires, listes, validations et caisse | Phase 5 : composants et écrans prioritaires |
 | P2 | Uniformiser les documents imprimables, erreurs et états vides | Phase 5 puis phase 6 |
 | P2 | Héberger Inter, optimiser les fichiers statiques et ajouter des captures de référence | Phase 7 |
@@ -33,14 +33,14 @@ Audit de départ réalisé le 22 décembre 2026 avant la phase 1 de la refonte. 
 - **Phase 3 :** endpoints de rapport et tableau de bord authentifiés, période validée, cache de 45 secondes et limite de 30 appels/minute. Vente reste limitée à ses propres factures.
 - **Phase 4 :** graphiques pour Vente, Stock, Caisse et Responsable; période, rafraîchissement toutes les 60 secondes, états chargement/erreur/vide, export CSV/PNG et tableau de données.
 - **Phase 5 :** listes filtrables/triables et cartes mobiles; écrans validation, facturation, paiement et reçu, connexion, erreurs et progression de facture retravaillés.
-- **Phase 6 :** rapports dynamiques ventes/stock/caisse, période sans rechargement du graphique, variantes SVG barres/ligne/anneau et impression navigateur.
+- **Phase 6 :** rapports dynamiques ventes/stock/caisse, période sans rechargement, graphiques Chart.js colorés (barres, courbes, anneaux) et impression navigateur.
 - **Phase 7 :** tests d'accès, confidentialité, CSP, débit/requêtes, vérifications Ruff/Bandit et documentation actualisée.
 - Aucun modèle, migration, droit métier ou flux transactionnel n'a été modifié pour la refonte.
 
 ## Limites restant visibles
 
-- Les graphiques actuels sont rendus en SVG local. Chart.js 4.6.3 est demandé par le prompt, mais npm/GitHub sont inaccessibles depuis cet environnement et la récupération a expiré. Aucun CDN n'a été ajouté. Le rendu SVG assure les graphiques dynamiques, mais son remplacement par Chart.js reste à faire.
-- Les rapports et reçus s'impriment avec leurs graphiques SVG et proposent les exports CSV/PNG. La génération PDF côté serveur reste à faire, car WeasyPrint n'est pas installé.
+- Chart.js 4.6.3 est installé via npm et servi depuis `static/vendor/chart.umd.min.js`. Les graphiques suivent la palette cyan/turquoise/bleu de l'image de référence et restent servis par le même domaine, sans CDN.
+- Les rapports et reçus s'impriment avec leurs graphiques canvas et proposent les exports CSV/PNG. La génération PDF côté serveur reste à faire, car WeasyPrint n'est pas installé.
 - Le tri et le filtre agissent sur les lignes de la page déjà paginée. Les graphiques n'ont pas encore la comparaison à la période précédente ni l'exploration par clic vers un résultat filtré.
 - La police Inter variable auto-hébergée reste absente; le repli système est utilisé. Aucune capture navigateur ni mesure Lighthouse n'a pu être produite ici.
 

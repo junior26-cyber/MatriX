@@ -16,12 +16,12 @@
   const currentTheme = () => root.dataset.theme || (themePreference.matches ? "dark" : "light");
   const updateThemeButton = () => {
     const dark = currentTheme() === "dark";
-    if (themeIcon) themeIcon.textContent = dark ? "☀" : "☾";
-    if (themeLabel) themeLabel.textContent = dark ? "Activer le thème clair" : "Activer le thème sombre";
+    if (themeIcon) themeIcon.textContent = dark ? "â˜€" : "â˜¾";
+    if (themeLabel) themeLabel.textContent = dark ? "Activer le thÃ¨me clair" : "Activer le thÃ¨me sombre";
     if (themeButton) {
-      themeButton.setAttribute("aria-label", dark ? "Activer le thème clair" : "Activer le thème sombre");
+      themeButton.setAttribute("aria-label", dark ? "Activer le thÃ¨me clair" : "Activer le thÃ¨me sombre");
       themeButton.setAttribute("aria-pressed", String(dark));
-      themeButton.title = dark ? "Thème sombre · activer le thème clair" : "Thème clair · activer le thème sombre";
+      themeButton.title = dark ? "ThÃ¨me sombre Â· activer le thÃ¨me clair" : "ThÃ¨me clair Â· activer le thÃ¨me sombre";
     }
   };
 
@@ -64,10 +64,10 @@
         if (headers[index]) cell.dataset.label = headers[index];
         const text = cell.textContent.trim();
         const status = {
-          Validée: "success", Payée: "success", Soldée: "success", Réceptionnée: "success",
-          "En cours": "info", "Écarts identifiés": "warning", "En attente": "warning",
-          "En attente de validation": "warning", Rejetée: "danger", Refusée: "danger",
-          Annulée: "danger", Brouillon: "neutral", "À crédit": "info",
+          "Valid\u00e9e": "success", "Pay\u00e9e": "success", "Sold\u00e9e": "success", "R\u00e9ceptionn\u00e9e": "success",
+          "En cours": "info", "\u00c9carts identifi\u00e9s": "warning", "En attente": "warning",
+          "En attente de validation": "warning", "Rejet\u00e9e": "danger", "Refus\u00e9e": "danger",
+          "Annul\u00e9e": "danger", "Brouillon": "neutral", "\u00c0 cr\u00e9dit": "info",
         }[text];
         if (status && cell.children.length === 0) {
           cell.classList.add("status-cell");
@@ -80,8 +80,8 @@
     const filter = document.createElement("input");
     filter.type = "search";
     filter.className = "table-local-filter";
-    filter.placeholder = "Filtrer les lignes affichées…";
-    filter.setAttribute("aria-label", "Filtrer les lignes affichées du tableau");
+    filter.placeholder = "Filtrer les lignes affichÃ©esâ€¦";
+    filter.setAttribute("aria-label", "Filtrer les lignes affichÃ©es du tableau");
     wrapper.before(filter);
     filter.addEventListener("input", () => {
       const query = filter.value.trim().toLocaleLowerCase("fr");
@@ -128,7 +128,7 @@
       /\d/.test(value),
       /[^\p{L}\p{N}]/u.test(value),
     ].filter(Boolean).length;
-    const labels = ["Très faible", "Faible", "Moyen", "Bon", "Robuste"];
+    const labels = ["TrÃ¨s faible", "Faible", "Moyen", "Bon", "Robuste"];
     strength.dataset.level = String(score);
     strength.querySelector("small").textContent = value ? `Robustesse indicative : ${labels[score]}.` : "Saisissez un mot de passe pour voir son indicateur de robustesse.";
     strength.setAttribute("aria-label", value ? `Robustesse indicative : ${labels[score]}` : "Indicateur de robustesse du mot de passe");
@@ -143,7 +143,7 @@
     form.addEventListener("submit", (event) => {
       if (event.submitter?.value === "refuser" && !reason?.value.trim()) {
         event.preventDefault();
-        reason.setCustomValidity("Un motif est nécessaire pour rejeter cette demande.");
+        reason.setCustomValidity("Un motif est nÃ©cessaire pour rejeter cette demande.");
         reason.reportValidity();
         reason.focus();
       } else {
@@ -161,15 +161,15 @@
       const option = product?.selectedOptions[0];
       const amount = Number(quantity?.value || 0);
       if (!option?.dataset.prix || !amount) {
-        estimate.textContent = "Choisissez un produit et une quantité.";
+        estimate.textContent = "Choisissez un produit et une quantitÃ©.";
         estimate.removeAttribute("data-warning");
         return;
       }
       const available = Number(option.dataset.stock || 0);
       const total = Number(option.dataset.prix) * amount;
-      estimate.textContent = `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(total)} FCFA estimés · ${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(available)} ${option.dataset.unite} en stock`;
+      estimate.textContent = `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(total)} FCFA estimÃ©s Â· ${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(available)} ${option.dataset.unite} en stock`;
       estimate.toggleAttribute("data-warning", amount > available);
-      if (amount > available) estimate.textContent += " · quantité supérieure au stock affiché";
+      if (amount > available) estimate.textContent += " Â· quantitÃ© supÃ©rieure au stock affichÃ©";
     };
     product?.addEventListener("change", updateEstimate);
     quantity?.addEventListener("input", updateEstimate);
@@ -234,11 +234,11 @@
     const visibleEntities = entityResults.filter((item) =>
       `${item.titre} ${item.detail}`.toLocaleLowerCase("fr").includes(query),
     );
-    visibleEntities.forEach((item, index) => addOption(item.titre, `${item.categorie} · ${item.detail}`, item.url, modules.length + index));
+    visibleEntities.forEach((item, index) => addOption(item.titre, `${item.categorie} Â· ${item.detail}`, item.url, modules.length + index));
     if (!modules.length && !visibleEntities.length) {
       const empty = document.createElement("p");
       empty.className = "command-empty";
-      empty.textContent = "Aucune page accessible ne correspond à cette recherche.";
+      empty.textContent = "Aucune page accessible ne correspond Ã  cette recherche.";
       results.append(empty);
     }
   };
@@ -371,7 +371,7 @@
       animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 250 },
       plugins: {
         legend: { display: isDoughnut || datasets.length > 1, position: "bottom", labels: { color: text, usePointStyle: true, padding: 18 } },
-        tooltip: { callbacks: { label: (context) => `${context.dataset.label || context.label}: ${format(context.parsed?.y ?? context.parsed ?? context.raw)}` } },
+        tooltip: { callbacks: { label: (context) => `${context.dataset.label || context.label}: ${format(context.parsed?.x ?? context.parsed?.y ?? context.parsed ?? context.raw)}` } },
       },
       scales: isDoughnut ? {} : {
         x: { ticks: { color: text, maxRotation: 0, autoSkip: true }, grid: { color: grid, drawBorder: false }, ...(isLine ? {} : { beginAtZero: true }) },
@@ -407,7 +407,7 @@
     const table = document.createElement("table");
     const head = document.createElement("thead");
     const heading = document.createElement("tr");
-    ["Libellé", "Valeur"].forEach((text) => {
+    ["LibellÃ©", "Valeur"].forEach((text) => {
       const cell = document.createElement("th");
       cell.scope = "col";
       cell.textContent = text;
@@ -443,7 +443,7 @@
     chartRoot.setAttribute("aria-busy", "true");
     const skeleton = document.createElement("p");
     skeleton.className = "chart-loading";
-    skeleton.textContent = "Mise à jour du graphique…";
+    skeleton.textContent = "Mise Ã  jour du graphiqueâ€¦";
     chartRoot.replaceChildren(skeleton);
     try {
       const response = await fetch(`${endpoint}?${params}`, {
@@ -451,16 +451,16 @@
         headers: { Accept: "application/json" },
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Le graphique n’a pas pu être actualisé.");
+      if (!response.ok) throw new Error("Le graphique nâ€™a pas pu Ãªtre actualisÃ©.");
       chartData = await response.json();
       renderChart();
       renderDataTable();
-      if (periodLabel) periodLabel.textContent = `${chartData.debut} — ${chartData.fin}`;
+      if (periodLabel) periodLabel.textContent = `${chartData.debut} â€” ${chartData.fin}`;
       if (updatedLabel) {
-        updatedLabel.textContent = `Mis à jour à ${new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
+        updatedLabel.textContent = `Mis Ã  jour Ã  ${new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
       }
     } catch {
-      makeMessage("Impossible de charger le graphique. Vérifiez la connexion puis réessayez.");
+      makeMessage("Impossible de charger le graphique. VÃ©rifiez la connexion puis rÃ©essayez.");
       if (retryButton) retryButton.hidden = false;
     } finally {
       chartRoot.classList.remove("is-loading");
@@ -476,7 +476,7 @@
       if (/^\s*[=+@-]/.test(safeValue)) safeValue = `'${safeValue}`;
       return `"${safeValue.replaceAll('"', '""')}"`;
     };
-    const rows = [["Libellé", "Valeur"], ...data.labels.map((label, index) => [label, data.valeurs[index]])];
+    const rows = [["LibellÃ©", "Valeur"], ...data.labels.map((label, index) => [label, data.valeurs[index]])];
     const csv = `\uFEFF${rows.map((row) => row.map(quote).join(",")).join("\r\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
@@ -520,7 +520,7 @@
       }
     }
     if (!dashboardData.length) {
-      makeMessage("Aucune donnée disponible pour cette période.", dashboardList);
+      makeMessage("Aucune donnÃ©e disponible pour cette pÃ©riode.", dashboardList);
       return;
     }
     const cards = dashboardData.map((data) => {
@@ -543,7 +543,7 @@
       png.className = "button-quiet";
       png.type = "button";
       png.textContent = "PNG";
-      png.setAttribute("aria-label", `Télécharger ${data.titre} en PNG`);
+      png.setAttribute("aria-label", `TÃ©lÃ©charger ${data.titre} en PNG`);
       png.addEventListener("click", () => exportPng(canvas, `matrix-${data.id}.png`));
       actions.append(csv, png);
       heading.append(title, actions);
@@ -554,13 +554,13 @@
       const details = document.createElement("details");
       details.className = "chart-data-details";
       const summary = document.createElement("summary");
-      summary.textContent = "Voir les données";
+      summary.textContent = "Voir les donnÃ©es";
       const tableWrap = document.createElement("div");
       tableWrap.className = "table-wrap";
       const table = document.createElement("table");
       const thead = document.createElement("thead");
       const headerRow = document.createElement("tr");
-      ["Libellé", data.format === "montant" ? "Montant" : "Valeur"].forEach((label) => {
+      ["LibellÃ©", data.format === "montant" ? "Montant" : "Valeur"].forEach((label) => {
         const cell = document.createElement("th");
         cell.scope = "col";
         cell.textContent = label;
@@ -609,14 +609,14 @@
       renderDashboard();
       if (dashboardUpdated) {
         const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date());
-        dashboardUpdated.textContent = `Mis à jour à ${time}`;
+        dashboardUpdated.textContent = `Mis Ã  jour Ã  ${time}`;
       }
     } catch {
-      makeMessage("Impossible de charger les indicateurs. Réessayez.", dashboardList);
+      makeMessage("Impossible de charger les indicateurs. RÃ©essayez.", dashboardList);
       const retry = document.createElement("button");
       retry.className = "button-quiet";
       retry.type = "button";
-      retry.textContent = "Réessayer";
+      retry.textContent = "RÃ©essayer";
       retry.addEventListener("click", loadDashboard);
       dashboardList.append(retry);
     }

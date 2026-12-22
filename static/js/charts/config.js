@@ -1,8 +1,7 @@
 window.MatriXChartConfig = Object.freeze({
-  palette: Object.freeze([
-    "--color-chart-series-1", "--color-chart-series-2", "--color-chart-series-3",
-    "--color-chart-series-4", "--color-chart-series-5", "--color-chart-series-6",
-  ].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim())),
+  get palette() {
+    return [1, 2, 3, 4, 5, 6].map((index) => this.color(`--color-chart-series-${index}`, "#0874b9"));
+  },
   color(name, fallback) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
   },

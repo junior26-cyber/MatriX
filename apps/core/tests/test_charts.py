@@ -1,5 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -173,6 +174,8 @@ class ApiGraphiqueRapportTests(TestCase):
         self.assertIn("script-src 'self'", policy)
         html = response.content.decode()
         self.assertIn("/static/js/charts/config.js", html)
+        self.assertIn("/static/vendor/chart.umd.min.js", html)
+        self.assertTrue((Path(__file__).resolve().parents[3] / "static/vendor/chart.umd.min.js").is_file())
         self.assertIn("/static/js/app.js", html)
         self.assertNotIn("<script>", html)
         self.assertNotIn("cdn.", html)
