@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Rapport {{ type_rapport }} · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'accueil' %}">Tableau de bord</a></nav>
+  <section class="welcome"><p class="eyebrow">RAPPORT · {{ debut }} — {{ fin }}</p><h1>{% if type_rapport == "ventes" %}Ventes{% elif type_rapport == "stock" %}Stock{% else %}Caisse{% endif %}</h1><p class="print-note">Pour créer un PDF de ce rapport, utilisez l'impression du navigateur et choisissez « Enregistrer en PDF ».</p>
+    <form method="get" class="report-filters">{{ form.as_p }}<button class="button-primary">Afficher la période</button> <a href="{% url 'export_rapport_csv' type_rapport %}?debut={{ debut }}&fin={{ fin }}">Exporter en CSV</a></form>
+    {% if type_rapport == "ventes" %}
+      <section class="dashboard-grid"><article class="dashboard-card"><h2>Total des documents</h2><strong>{{ donnees.total }} FCFA</strong></article></section>
+      <h2>Montants par produit</h2><div class="report-bars">{% for p in donnees.produits %}<div class="report-bar"><span>{{ p.designation }} — {{ p.quantite }} {{ p.unite }}</span><progress value="{{ p.montant }}" max="{{ donnees.total|default:1 }}">{{ p.montant }}</progress><b>{{ p.montant }} FCFA</b></div>{% empty %}<p>Aucune ligne pour cette période.</p>{% endfor %}</div>
+      <h2>Documents</h2><div class="table-wrap"><table><thead><tr><th>Numéro</th><th>Date</th><th>Client</th><th>Type</th><th>Statut</th><th>Total FCFA</th><th>Vendeur</th></tr></thead><tbody>{% for f in donnees.factures_page %}<tr><td><a href="{% url 'detail_facture' f.pk %}">{{ f.numero|default:"Brouillon" }}</a></td><td>{{ f.date_creation|date:"Y-m-d" }}</td><td>{{ f.client.nom }}</td><td>{{ f.get_type_document_display }}</td><td>{{ f.get_statut_display }}</td><td>{{ f.total_net }}</td><td>{{ f.createur.nom_complet }}</td></tr>{% empty %}<tr><td colspan="7">Aucun document.</td></tr>{% endfor %}</tbody></table></div>
+      {% include "core/pagination.html" with page=donnees.factures_page %}
+    {% elif type_rapport == "stock" %}
+      <section class="dashboard-grid"><article class="dashboard-card"><h2>Valorisation du stock</h2><strong>{{ donnees.valorisation }} FCFA</strong></article></section>
+      <h2>État du stock</h2><div class="table-wrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Quantité</th><th>Prix unitaire</th><th>Valorisation</th></tr></thead><tbody>{% for p in donnees.produits_page %}<tr><td>{{ p.designation }}</td><td>{{ p.categorie.libelle }}</td><td>{{ p.quantite_stock }} {{ p.get_unite_display }}</td><td>{{ p.prix_unitaire }}</td><td>{{ p.valeur_stock }}</td></tr>{% empty %}<tr><td colspan="5">Aucun produit.</td></tr>{% endfor %}</tbody></table></div>{% include "core/pagination.html" with page=donnees.produits_page %}
+      <h2>Mouvements (jusqu'à 100 derniers)</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Produit</th><th>Type</th><th>Quantité</th><th>Motif</th></tr></thead><tbody>{% for m in donnees.mouvements_page %}<tr><td>{{ m.date_heure }}</td><td>{{ m.produit.designation }}</td><td>{{ m.get_type_mouvement_display }}</td><td>{{ m.quantite }}</td><td>{{ m.motif }}</td></tr>{% empty %}<tr><td colspan="5">Aucun mouvement.</td></tr>{% endfor %}</tbody></table></div>
+      <h2>Commandes à réceptionner</h2><ul>{% for c in donnees.commandes_a_receptionner %}<li><a href="{% url 'detail_commande' c.pk %}">{{ c.numero }} — {{ c.fournisseur.nom }}</a></li>{% empty %}<li>Aucune commande validée.</li>{% endfor %}</ul>
+    {% else %}
+      <h2>Encaissements par moyen</h2><div class="report-bars">{% for p in donnees.par_moyen %}<div class="report-bar"><span>{{ p.moyen }}</span><progress value="{{ p.total }}" max="{{ donnees.total_recettes|default:1 }}">{{ p.total }}</progress><b>{{ p.total }} FCFA</b></div>{% endfor %}</div>
+      <p>Dépenses : <strong>{{ donnees.depenses }} FCFA</strong></p>
+      <h2>Paiements</h2><div class="table-wrap"><table><thead><tr><th>Reçu</th><th>Date</th><th>Facture</th><th>Montant</th><th>Moyen</th><th>Caissier</th></tr></thead><tbody>{% for p in donnees.paiements_page %}<tr><td><a href="{% url 'detail_recu' p.pk %}">{{ p.numero_recu }}</a></td><td>{{ p.date_heure }}</td><td>{{ p.facture.numero }}</td><td>{{ p.montant }}</td><td>{{ p.get_moyen_display }}</td><td>{{ p.caissier.nom_complet }}</td></tr>{% empty %}<tr><td colspan="6">Aucun paiement.</td></tr>{% endfor %}</tbody></table></div>{% include "core/pagination.html" with page=donnees.paiements_page %}
+      <h2>Dépenses</h2><ul>{% for m in donnees.mouvements_depenses_page %}<li>{{ m.date_heure }} · {{ m.motif }} · {{ m.montant }} FCFA</li>{% empty %}<li>Aucune dépense.</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -14,10 +14,13 @@
     {% if editable %}
       <h2>Ajouter un produit</h2><form method="post">{% csrf_token %}{{ ligne_form.as_p }}<button class="button-primary" name="action" value="ligne">Ajouter</button></form>
       <h2>Remise</h2><form method="post">{% csrf_token %}{{ remise_form.as_p }}<button class="button-primary" name="action" value="remise">Appliquer</button></form>
-      <form method="post">{% csrf_token %}<button class="button-primary" name="action" value="soumettre">Soumettre le document</button></form>
+      <form method="post">{% csrf_token %}<button class="button-primary" name="action" value="soumettre">Soumettre le document</button>{% if facture.type_document == "FACTURE" and facture.client.type_client == "APPEL_OFFRES" %}<button class="button-primary" name="action" value="soumettre_credit">Demander une vente à crédit</button>{% endif %}</form>
     {% endif %}
     {% if user.profil == "VENTE" and facture.statut == "VALIDEE" and facture.type_document != "FACTURE" %}
       <h2>Convertir en facture</h2><form method="post" action="{% url 'convertir_document' facture.pk 'FACTURE' %}">{% csrf_token %}<button class="button-primary">Créer une facture brouillon</button></form>
+    {% endif %}
+    {% if peut_annuler %}
+      <h2>Demander l'annulation</h2><form method="post" action="{% url 'annuler_facture' facture.pk %}">{% csrf_token %}<label>Motif <input name="motif" maxlength="240" required></label><button class="button-quiet">Envoyer au Responsable</button></form>
     {% endif %}
   </section>
 </main>

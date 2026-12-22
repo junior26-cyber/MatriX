@@ -33,3 +33,7 @@ Au premier accès, le Responsable configure TOTP et enregistre ses dix codes de 
 Après copie de `.env.example` vers `.env`, lancer `docker compose up --build`. Les données SQLite persistent dans le volume `sqlite_data`.
 
 Le projet est développé par phases conformément à `PROMPT_CODEX.md` et `cahier_des_charges.md`.
+
+Les modules des phases 3 à 7 sont disponibles depuis l'accueil selon le profil : stock et inventaires, clients et ventes, validations Responsable, caisse et approvisionnement. Une facture soumise attend le Responsable; elle ne modifie le stock qu'après paiement, sauf vente à crédit autorisée sur un client d'appel d'offres. Les réceptions fournisseur et les écarts d'inventaire attendent également validation avant mise à jour du stock. Les paiements mixtes restent désactivés par défaut (`PAIEMENT_MIXTE_ACTIF=False`).
+
+Les moyens Mobile Money et carte passent par `apps/caisse/gateways.py`, avec une passerelle simulée locale. Elle n'envoie aucune requête externe et ne stocke aucune donnée de carte; une passerelle réelle pourra remplacer cette classe.

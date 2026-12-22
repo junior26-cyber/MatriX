@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Caisse · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a></nav>
+  <section class="welcome"><p class="eyebrow">CAISSE</p><h1>Factures encaissables</h1>
+    <div class="table-wrap"><table><thead><tr><th>Facture</th><th>Client</th><th>Total</th><th>Reste dû</th><th>Statut</th><th></th></tr></thead><tbody>
+      {% for f in factures %}<tr><td>{{ f.numero }}</td><td>{{ f.client.nom }}</td><td>{{ f.total_net }}</td><td>{{ f.montant_restant_du }}</td><td>{{ f.get_statut_display }}</td><td>{% if user.profil == "CAISSE" %}<a href="{% url 'payer_facture' f.pk %}">Encaisser</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="6">Aucune facture encaissable.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if user.profil == "CAISSE" %}<h2>Enregistrer une dépense</h2><form method="post" action="{% url 'depense_caisse' %}">{% csrf_token %}{{ form_depense.as_p }}<button class="button-primary">Enregistrer la dépense</button></form><form method="post" action="{% url 'arret_caisse' %}">{% csrf_token %}<button class="button-primary">Effectuer l'arrêt du jour</button></form>{% endif %}
+    <h2>Derniers paiements</h2><ul>{% for p in paiements %}<li><a href="{% url 'detail_recu' p.pk %}">{{ p.numero_recu }}</a> · {{ p.facture.numero }} · {{ p.montant }} FCFA · {{ p.get_moyen_display }}</li>{% empty %}<li>Aucun paiement.</li>{% endfor %}</ul>
+    <h2>Arrêts de caisse</h2><ul>{% for a in arrets %}<li>{{ a.jour }} · recettes {{ a.total_recettes }} · dépenses {{ a.total_depenses }}</li>{% empty %}<li>Aucun arrêt.</li>{% endfor %}</ul>
+    {% include "core/pagination.html" with page=page_obj %}
+  </section>
+</main>
+{% endblock %}

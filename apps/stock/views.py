@@ -1,6 +1,8 @@
 """Vues minces du stock : autorisations déclarées et services d'écriture dédiés."""
 
 from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -23,7 +25,8 @@ from .services import modifier_produit as service_modifier_produit
 
 @profils_requis(Profil.VENTE, Profil.STOCK, Profil.CAISSE, Profil.RESPONSABLE)
 def liste_produits(request):
-    return render(request, "stock/produits.html", {"produits": produits_visibles(request.user)})
+    page_obj = Paginator(produits_visibles(request.user), 25).get_page(request.GET.get("page"))
+    return render(request, "stock/produits.html", {"produits": page_obj, "page_obj": page_obj})
 
 
 @profils_requis(Profil.STOCK)
@@ -85,7 +88,8 @@ def modifier_produit(request, produit_id):
 
 @profils_requis(Profil.STOCK, Profil.RESPONSABLE)
 def liste_inventaires(request):
-    return render(request, "stock/inventaires.html", {"inventaires": inventaires_visibles()})
+    page_obj = Paginator(inventaires_visibles(), 25).get_page(request.GET.get("page"))
+    return render(request, "stock/inventaires.html", {"inventaires": page_obj, "page_obj": page_obj})
 
 
 @profils_requis(Profil.STOCK)
@@ -131,7 +135,12 @@ def enregistrer_comptage(request, inventaire_id):
 def soumettre_inventaire(request, inventaire_id):
     inventaire = get_object_or_404(Inventaire, pk=inventaire_id)
     try:
-        identifier_ecarts(inventaire_id=inventaire.pk, utilisateur=request.user)
+        with transaction.atomic():
+            identifier_ecarts(inventaire_id=inventaire.pk, utilisateur=request.user)
+            from apps.validations.models import TypeDemande
+            from apps.validations.services import creer_demande
+
+            creer_demande(type_demande=TypeDemande.INVENTAIRE, objet_id=inventaire.pk, demandeur=request.user)
     except ErreurStock as erreur:
         messages.error(request, str(erreur))
     else:
@@ -141,4 +150,5 @@ def soumettre_inventaire(request, inventaire_id):
 
 @profils_requis(Profil.STOCK, Profil.RESPONSABLE)
 def liste_mouvements(request):
-    return render(request, "stock/mouvements.html", {"mouvements": mouvements_visibles()})
+    page_obj = Paginator(mouvements_visibles(), 50).get_page(request.GET.get("page"))
+    return render(request, "stock/mouvements.html", {"mouvements": page_obj, "page_obj": page_obj})

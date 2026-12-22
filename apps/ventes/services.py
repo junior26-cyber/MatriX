@@ -1,5 +1,6 @@
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -85,7 +86,72 @@ def ajouter_ligne(*, facture_id, produit_id, quantite, utilisateur):
 
 
 @transaction.atomic
-def soumettre_document(*, facture_id, utilisateur):
+def appliquer_remise(*, facture_id, utilisateur, type_remise, remise):
+    facture = Facture.objects.select_for_update().get(pk=facture_id)
+    if facture.createur_id != utilisateur.pk or facture.statut != StatutFacture.BROUILLON:
+        raise ErreurVente("Seul le créateur peut modifier la remise d'un brouillon.")
+    remise = Decimal(remise)
+    if remise < 0 or (type_remise == TypeRemise.POURCENT and remise > 100):
+        raise ErreurVente("La valeur de remise est invalide.")
+    if type_remise not in TypeRemise.values:
+        raise ErreurVente("Le type de remise est invalide.")
+    brut = sum((ligne.total_ligne for ligne in facture.lignes.all()), Decimal(0))
+    taux = remise if type_remise == TypeRemise.POURCENT else (remise * 100 / brut if brut else Decimal(0))
+    seuil = Decimal(settings.SEUIL_REMISE_EXCEPTIONNELLE)
+    if seuil > 0 and taux > seuil:
+        from apps.validations.models import TypeDemande
+        from apps.validations.services import ErreurValidation, creer_demande
+
+        try:
+            creer_demande(
+                type_demande=TypeDemande.REMISE,
+                objet_id=facture.pk,
+                demandeur=utilisateur,
+                donnees={"type_remise": type_remise, "remise": str(remise)},
+            )
+        except ErreurValidation as erreur:
+            raise ErreurVente(str(erreur)) from erreur
+        return False
+    facture.type_remise = type_remise
+    facture.remise = remise
+    _recalculer(facture)
+    facture.save(update_fields=["type_remise", "remise"])
+    enregistrer_evenement(
+        "REMISE_APPLIQUEE",
+        utilisateur=utilisateur,
+        type_objet="Facture",
+        identifiant_objet=facture.pk,
+        details={"type": type_remise, "valeur": str(remise)},
+    )
+    return True
+
+
+@transaction.atomic
+def demander_annulation(*, facture_id, utilisateur, motif):
+    facture = Facture.objects.select_for_update().get(pk=facture_id)
+    if facture.createur_id != utilisateur.pk or facture.statut not in {
+        StatutFacture.VALIDEE,
+        StatutFacture.PAYEE,
+        StatutFacture.A_CREDIT,
+        StatutFacture.SOLDEE,
+    }:
+        raise ErreurVente("Cette facture ne peut pas faire l'objet d'une demande d'annulation.")
+    motif = motif.strip()
+    if not motif:
+        raise ErreurVente("Le motif d'annulation est obligatoire.")
+    from apps.validations.models import TypeDemande
+    from apps.validations.services import ErreurValidation, creer_demande
+
+    try:
+        return creer_demande(
+            type_demande=TypeDemande.ANNULATION, objet_id=facture.pk, demandeur=utilisateur, motif=motif
+        )
+    except ErreurValidation as erreur:
+        raise ErreurVente(str(erreur)) from erreur
+
+
+@transaction.atomic
+def soumettre_document(*, facture_id, utilisateur, demander_credit=False):
     facture = Facture.objects.select_for_update().get(pk=facture_id)
     if facture.createur_id != utilisateur.pk or facture.statut != StatutFacture.BROUILLON:
         raise ErreurVente("Seul le créateur peut soumettre son brouillon.")
@@ -111,6 +177,11 @@ def soumettre_document(*, facture_id, utilisateur):
                         designation = ligne.designation
                         break
                 raise ErreurVente(f"Stock insuffisant pour {designation}.")
+        if demander_credit:
+            from apps.clients.models import TypeClient
+
+            if facture.client.type_client != TypeClient.APPEL_OFFRES:
+                raise ErreurVente("La vente à crédit est réservée aux clients d'appel d'offres.")
     annee = timezone.localdate().year
     sequence, _ = SequenceDocument.objects.select_for_update().get_or_create(
         type_document=facture.type_document, annee=annee
@@ -125,6 +196,16 @@ def soumettre_document(*, facture_id, utilisateur):
         else StatutFacture.VALIDEE
     )
     facture.save(update_fields=["numero", "statut", "date_modification"])
+    if facture.type_document == TypeDocument.FACTURE:
+        from apps.validations.models import TypeDemande
+        from apps.validations.services import creer_demande
+
+        creer_demande(
+            type_demande=TypeDemande.FACTURE,
+            objet_id=facture.pk,
+            demandeur=utilisateur,
+            donnees={"credit": demander_credit},
+        )
     enregistrer_evenement(
         "DOCUMENT_VENTE_SOUMIS",
         utilisateur=utilisateur,

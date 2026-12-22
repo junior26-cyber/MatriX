@@ -59,6 +59,7 @@ class Facture(models.Model):
     total_brut = models.DecimalField(max_digits=16, decimal_places=0, default=0)
     montant_remise = models.DecimalField(max_digits=16, decimal_places=0, default=0)
     total_net = models.DecimalField(max_digits=16, decimal_places=0, default=0)
+    montant_restant_du = models.DecimalField(max_digits=16, decimal_places=0, default=0)
     motif_rejet = models.CharField(max_length=240, blank=True)
     date_creation = models.DateTimeField(auto_now_add=True, db_index=True)
     date_modification = models.DateTimeField(auto_now=True)
@@ -68,6 +69,9 @@ class Facture(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(remise__gte=0), name="facture_remise_non_negative"),
             models.CheckConstraint(condition=Q(total_net__gte=0), name="facture_total_non_negative"),
+            models.CheckConstraint(
+                condition=Q(montant_restant_du__gte=0), name="facture_restant_du_non_negatif"
+            ),
         ]
 
 

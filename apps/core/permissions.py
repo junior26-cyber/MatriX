@@ -42,6 +42,12 @@ MATRICE_DROITS = {
         Profil.CAISSE: frozenset(),
         Profil.RESPONSABLE: frozenset({"valider"}),
     },
+    "rapports": {
+        Profil.VENTE: frozenset({"ventes_propres"}),
+        Profil.STOCK: frozenset({"stock"}),
+        Profil.CAISSE: frozenset({"caisse"}),
+        Profil.RESPONSABLE: frozenset({"ventes", "stock", "caisse"}),
+    },
 }
 
 

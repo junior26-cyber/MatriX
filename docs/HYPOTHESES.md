@@ -10,3 +10,5 @@
 | Historique | Aucune purge automatique | Durée non confirmée et audit à préserver | `duree_historique` |
 | Compatibilité matériel | Tablette d'abord, responsive | Équipements à confirmer | Styles de l'interface |
 | Validation d'une réception | Responsable avant effet stock | Règle proposée par le prompt | Service de réception |
+| Seuil de remise exceptionnelle | 0 désactive le seuil jusqu'à sa confirmation | Montant non précisé dans le cahier | `SEUIL_REMISE_EXCEPTIONNELLE` dans `.env` |
+| Paiements mixtes | Désactivés par défaut | À activer explicitement après validation | `PAIEMENT_MIXTE_ACTIF` dans `.env` |

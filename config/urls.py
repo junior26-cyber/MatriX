@@ -2,10 +2,13 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from apps.approvisionnement import views as approvisionnement_views
+from apps.caisse import views as caisse_views
 from apps.clients import views as clients_views
 from apps.comptes import views as comptes_views
-from apps.core import views
+from apps.core import report_views, views
 from apps.stock import views as stock_views
+from apps.validations import views as validations_views
 from apps.ventes import views as ventes_views
 
 admin.site.site_header = "MatriX · Administration technique"
@@ -49,6 +52,27 @@ urlpatterns = [
         name="soumettre_inventaire",
     ),
     path("stock/mouvements/", stock_views.liste_mouvements, name="liste_mouvements"),
+    path("approvisionnement/", approvisionnement_views.liste_commandes, name="liste_commandes"),
+    path(
+        "approvisionnement/fournisseurs/creer/",
+        approvisionnement_views.creer_fournisseur_view,
+        name="creer_fournisseur",
+    ),
+    path(
+        "approvisionnement/commandes/creer/",
+        approvisionnement_views.creer_commande_view,
+        name="creer_commande",
+    ),
+    path(
+        "approvisionnement/commandes/<uuid:commande_id>/",
+        approvisionnement_views.detail_commande,
+        name="detail_commande",
+    ),
+    path(
+        "approvisionnement/commandes/<uuid:commande_id>/reception/",
+        approvisionnement_views.receptionner,
+        name="receptionner_commande",
+    ),
     path("clients/", clients_views.liste_clients, name="liste_clients"),
     path("clients/creer/", clients_views.creer_client, name="creer_client"),
     path("clients/<uuid:client_id>/", clients_views.detail_client, name="detail_client"),
@@ -60,10 +84,22 @@ urlpatterns = [
     path("ventes/", ventes_views.liste_factures, name="liste_factures"),
     path("ventes/creer/", ventes_views.creer_document_view, name="creer_document"),
     path("ventes/<uuid:facture_id>/", ventes_views.detail_facture, name="detail_facture"),
+    path("ventes/<uuid:facture_id>/annuler/", ventes_views.annuler_facture, name="annuler_facture"),
     path(
         "ventes/<uuid:facture_id>/convertir/<str:type_document>/",
         ventes_views.convertir_document,
         name="convertir_document",
+    ),
+    path("validations/", validations_views.file_validations, name="file_validations"),
+    path("validations/<uuid:demande_id>/traiter/", validations_views.traiter_demande, name="traiter_demande"),
+    path("caisse/", caisse_views.tableau_caisse, name="tableau_caisse"),
+    path("caisse/factures/<uuid:facture_id>/payer/", caisse_views.payer_facture, name="payer_facture"),
+    path("caisse/recus/<uuid:paiement_id>/", caisse_views.detail_recu, name="detail_recu"),
+    path("caisse/depense/", caisse_views.depense, name="depense_caisse"),
+    path("caisse/arret/", caisse_views.arret, name="arret_caisse"),
+    path("rapports/<str:type_rapport>/", report_views.rapport, name="rapport"),
+    path(
+        "rapports/<str:type_rapport>/export.csv", report_views.export_rapport_csv, name="export_rapport_csv"
     ),
     path("", views.accueil, name="accueil"),
 ]

@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 
 from apps.comptes.models import Profil
@@ -10,7 +11,8 @@ from .models import Client
 
 @profils_requis(Profil.VENTE, Profil.RESPONSABLE)
 def liste_clients(request):
-    return render(request, "clients/liste.html", {"clients": Client.objects.all()})
+    page_obj = Paginator(Client.objects.all(), 25).get_page(request.GET.get("page"))
+    return render(request, "clients/liste.html", {"clients": page_obj, "page_obj": page_obj})
 
 
 @profils_requis(Profil.VENTE)

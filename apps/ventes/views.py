@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -8,12 +9,20 @@ from apps.core.permissions import profils_requis
 from .forms import DocumentForm, LigneForm, RemiseForm
 from .models import StatutFacture, TypeDocument
 from .selectors import factures_visibles
-from .services import ErreurVente, ajouter_ligne, creer_document, soumettre_document
+from .services import (
+    ErreurVente,
+    ajouter_ligne,
+    appliquer_remise,
+    creer_document,
+    demander_annulation,
+    soumettre_document,
+)
 
 
 @profils_requis(Profil.VENTE, Profil.STOCK, Profil.CAISSE, Profil.RESPONSABLE)
 def liste_factures(request):
-    return render(request, "ventes/liste.html", {"factures": factures_visibles(request.user)})
+    page_obj = Paginator(factures_visibles(request.user), 25).get_page(request.GET.get("page"))
+    return render(request, "ventes/liste.html", {"factures": page_obj, "page_obj": page_obj})
 
 
 @profils_requis(Profil.VENTE)
@@ -38,6 +47,18 @@ def detail_facture(request, facture_id):
         and facture.createur_id == request.user.pk
         and facture.statut == StatutFacture.BROUILLON
     )
+    peut_annuler = (
+        request.user.profil == Profil.VENTE
+        and facture.createur_id == request.user.pk
+        and facture.type_document == TypeDocument.FACTURE
+        and facture.statut
+        in {
+            StatutFacture.VALIDEE,
+            StatutFacture.PAYEE,
+            StatutFacture.A_CREDIT,
+            StatutFacture.SOLDEE,
+        }
+    )
     ligne_form = LigneForm(request.POST or None)
     remise_form = RemiseForm(request.POST or None)
     if editable and request.method == "POST":
@@ -54,13 +75,18 @@ def detail_facture(request, facture_id):
             elif action == "soumettre":
                 soumettre_document(facture_id=facture.pk, utilisateur=request.user)
                 messages.success(request, "Document soumis.")
+            elif action == "soumettre_credit":
+                soumettre_document(facture_id=facture.pk, utilisateur=request.user, demander_credit=True)
+                messages.success(request, "Demande de vente à crédit envoyée au Responsable.")
             elif action == "remise" and remise_form.is_valid():
-                facture.type_remise = remise_form.cleaned_data["type_remise"]
-                facture.remise = remise_form.cleaned_data["remise"]
-                from .services import _recalculer
-
-                _recalculer(facture)
-                facture.save(update_fields=["type_remise", "remise"])
+                appliquee = appliquer_remise(
+                    facture_id=facture.pk,
+                    utilisateur=request.user,
+                    type_remise=remise_form.cleaned_data["type_remise"],
+                    remise=remise_form.cleaned_data["remise"],
+                )
+                if not appliquee:
+                    messages.info(request, "Demande de remise envoyée au Responsable.")
                 messages.success(request, "Remise appliquée.")
         except ErreurVente as erreur:
             messages.error(request, str(erreur))
@@ -69,7 +95,13 @@ def detail_facture(request, facture_id):
     return render(
         request,
         "ventes/detail.html",
-        {"facture": facture, "editable": editable, "ligne_form": ligne_form, "remise_form": remise_form},
+        {
+            "facture": facture,
+            "editable": editable,
+            "peut_annuler": peut_annuler,
+            "ligne_form": ligne_form,
+            "remise_form": remise_form,
+        },
     )
 
 
@@ -88,3 +120,18 @@ def convertir_document(request, facture_id, type_document):
         client=source.client, utilisateur=request.user, type_document=type_document, source=source
     )
     return redirect("detail_facture", facture_id=cible.pk)
+
+
+@profils_requis(Profil.VENTE)
+@require_POST
+def annuler_facture(request, facture_id):
+    facture = get_object_or_404(factures_visibles(request.user), pk=facture_id)
+    try:
+        demander_annulation(
+            facture_id=facture.pk, utilisateur=request.user, motif=request.POST.get("motif", "")
+        )
+    except ErreurVente as erreur:
+        messages.error(request, str(erreur))
+    else:
+        messages.success(request, "Demande d'annulation envoyée au Responsable.")
+    return redirect("detail_facture", facture_id=facture.pk)

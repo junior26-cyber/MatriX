@@ -1,6 +1,7 @@
 """Réglages communs. Les secrets et valeurs de déploiement viennent de .env."""
 
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import environ
@@ -32,6 +33,9 @@ INSTALLED_APPS = [
     "apps.stock",
     "apps.clients",
     "apps.ventes",
+    "apps.validations",
+    "apps.caisse",
+    "apps.approvisionnement",
     "apps.core",
 ]
 
@@ -117,6 +121,8 @@ SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 TAILWIND_CLI_VERSION = "4.1.17"
 OTP_TOTP_ISSUER = "MatriX"
+PAIEMENT_MIXTE_ACTIF = env.bool("PAIEMENT_MIXTE_ACTIF", default=False)
+SEUIL_REMISE_EXCEPTIONNELLE = Decimal(env("SEUIL_REMISE_EXCEPTIONNELLE", default="0"))
 LOG_DIR = BASE_DIR / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 LOGGING = {
