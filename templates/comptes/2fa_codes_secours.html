@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Codes de secours · MatriX{% endblock %}
+{% block body %}
+<main class="form-shell compact-shell">
+  <p class="eyebrow">À CONSERVER EN LIEU SÛR</p>
+  <h1>Vos codes de secours</h1>
+  <p class="muted">Chaque code ne peut être utilisé qu'une fois. Cette liste ne sera plus affichée.</p>
+  <ul class="backup-codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+  <a class="button-primary inline-button" href="{% url 'accueil' %}">J'ai enregistré mes codes</a>
+</main>
+{% endblock %}

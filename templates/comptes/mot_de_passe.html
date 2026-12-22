@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Changer le mot de passe · MatriX{% endblock %}
+{% block body %}
+<main class="form-shell">
+  <p class="eyebrow">SÉCURITÉ DU COMPTE</p>
+  <h1>Choisissez un nouveau mot de passe</h1>
+  <p class="muted">Votre mot de passe doit contenir au moins 12 caractères et ne pas être trop courant.</p>
+  <form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button class="button-primary" type="submit">Enregistrer le mot de passe</button></form>
+</main>
+{% endblock %}

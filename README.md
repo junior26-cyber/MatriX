@@ -1,6 +1,6 @@
-# Atelier IT
+# MatriX
 
-Logiciel web de gestion commerciale, stock, approvisionnement et caisse pour une entreprise de matériaux de construction.
+Logiciel web de gestion commerciale, du stock, des approvisionnements et de la caisse pour une entreprise de matériaux de construction.
 
 ## Préparer l'environnement (Windows / PowerShell)
 
@@ -9,14 +9,27 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe manage.py tailwind setup
 .\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py createsuperuser
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Ouvrir `http://127.0.0.1:8000/`. La base SQLite `db.sqlite3` est créée localement. Aucun service PostgreSQL n'est requis pour cette phase.
+Ouvre `http://127.0.0.1:8000/`. SQLite est la base locale ; aucun serveur PostgreSQL n'est requis.
+
+Au premier accès, le Responsable configure TOTP et enregistre ses dix codes de secours. Il peut ensuite créer les comptes métier depuis « Gérer les comptes ». Chaque compte créé doit changer son mot de passe lors de sa première connexion.
+
+## Vérifications
+
+```powershell
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py verify_audit_chain
+.\.venv\Scripts\ruff.exe check .
+```
 
 ## Docker
 
-Après avoir copié `.env.example` en `.env`, lancer `docker compose up --build`. SQLite est conservée dans le volume `sqlite_data`.
+Après copie de `.env.example` vers `.env`, lancer `docker compose up --build`. Les données SQLite persistent dans le volume `sqlite_data`.
 
-Le produit est développé par phases. La première phase pose la configuration, la connexion et le socle visuel.
+Le projet est développé par phases conformément à `PROMPT_CODEX.md` et `cahier_des_charges.md`.

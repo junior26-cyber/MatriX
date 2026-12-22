@@ -5,6 +5,3 @@ class ComptesConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.comptes"
     verbose_name = "Comptes"
-
-    def ready(self) -> None:
-        from . import signals  # noqa: F401

@@ -5,9 +5,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172b3a">
-  <title>{% block title %}Atelier IT{% endblock %}</title>
+  <title>{% block title %}MatriX{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/comptes.css' %}">
   {% tailwind_css %}
 </head>
-<body>{% block body %}{% endblock %}</body>
+<body>
+  {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% block body %}{% endblock %}
+</body>
 </html>

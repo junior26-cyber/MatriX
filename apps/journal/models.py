@@ -1,4 +1,5 @@
 """Journal d'audit append-only avec empreintes SHA-256 chaînées."""
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone

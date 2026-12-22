@@ -1,4 +1,5 @@
 """Écritures d'audit centralisées et vérification de la chaîne."""
+
 import hashlib
 import json
 from typing import Any
@@ -33,7 +34,9 @@ def enregistrer_evenement(
             "adresse_ip": adresse_ip,
             "empreinte_precedente": empreinte_precedente,
         }
-        empreinte = hashlib.sha256(json.dumps(contenu, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+        empreinte = hashlib.sha256(
+            json.dumps(contenu, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        ).hexdigest()
         entree = JournalAudit(
             date_heure=date_heure,
             utilisateur=utilisateur,
@@ -64,7 +67,9 @@ def verifier_chaine() -> tuple[bool, int | None]:
             "adresse_ip": entree.adresse_ip,
             "empreinte_precedente": precedente,
         }
-        calculee = hashlib.sha256(json.dumps(contenu, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+        calculee = hashlib.sha256(
+            json.dumps(contenu, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        ).hexdigest()
         if entree.empreinte_precedente != precedente or entree.empreinte != calculee:
             return False, entree.pk
         precedente = entree.empreinte

@@ -1,12 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Accueil · Atelier IT{% endblock %}
+{% block title %}Accueil · MatriX{% endblock %}
 {% block body %}
 <main class="welcome-shell">
-  <nav class="topbar"><a class="brand" href="/">Atelier<span>IT</span></a><form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button class="button-quiet">Se déconnecter</button></form></nav>
+  <nav class="topbar"><a class="brand" href="/">Matri<span>X</span></a><div class="top-actions"><span class="profile-pill">{{ user.get_profil_display }}</span><form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button class="button-quiet">Se déconnecter</button></form></div></nav>
   <section class="welcome">
     <p class="eyebrow">ESPACE DE TRAVAIL</p>
-    <h1>Bonjour, {{ user.get_full_name|default:user.username }}.</h1>
-    <p class="muted">Votre espace de gestion Atelier IT est prêt.</p>
+    <h1>Bonjour, {{ user.get_full_name|default:user.identifiant }}.</h1>
+    <p class="muted">Votre espace de gestion MatriX est prêt.</p>
+    {% if user.est_admin_technique or user.is_superuser %}<a class="button-primary inline-button" href="{% url 'liste_comptes' %}">Gérer les comptes</a>{% endif %}
+    {% if user.profil != "RESPONSABLE" and not user.est_admin_technique %}
+      {% if user.is_verified %}<p class="security-note">Double authentification activée</p>{% else %}<p class="phase-note"><a href="{% url 'configurer_2fa' %}">Activer la double authentification (facultatif)</a></p>{% endif %}
+    {% endif %}
     <div class="welcome-line"></div>
     <p class="phase-note">Les modules métier seront ajoutés dans les prochaines phases.</p>
   </section>

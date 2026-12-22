@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Vérification · MatriX{% endblock %}
+{% block body %}
+<main class="form-shell compact-shell">
+  <p class="eyebrow">VÉRIFICATION EN DEUX ÉTAPES</p>
+  <h1>Confirmez votre identité</h1>
+  <p class="muted">Saisissez le code de votre application ou un code de secours non utilisé.</p>
+  <form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button class="button-primary" type="submit">Continuer</button></form>
+</main>
+{% endblock %}

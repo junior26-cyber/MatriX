@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ titre }} · MatriX{% endblock %}
+{% block body %}
+<main class="form-shell"><p class="eyebrow">ADMINISTRATION TECHNIQUE</p><h1>{{ titre }}</h1><p class="muted">Le nouvel utilisateur devra changer son mot de passe à la première connexion.</p><form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button class="button-primary" type="submit">Créer le compte</button></form></main>
+{% endblock %}

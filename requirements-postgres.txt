@@ -1,0 +1,3 @@
+# Installation optionnelle à utiliser uniquement lors du passage à PostgreSQL.
+-r requirements.txt
+psycopg[binary]==3.3.10

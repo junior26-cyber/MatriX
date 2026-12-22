@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Comptes utilisateurs · MatriX{% endblock %}
+{% block body %}
+<main class="management-shell">
+  <header class="page-heading"><div><p class="eyebrow">ADMINISTRATION TECHNIQUE</p><h1>Comptes utilisateurs</h1><p class="muted">Gestion des accès et profils MatriX.</p></div><a class="button-primary inline-button" href="{% url 'creer_compte' %}">Créer un compte</a></header>
+  <div class="table-wrap"><table><thead><tr><th>Utilisateur</th><th>Identifiant</th><th>Profil</th><th>État</th><th>Actions</th></tr></thead><tbody>
+    {% for item in utilisateurs %}<tr><td>{{ item.nom_complet }}</td><td>{{ item.identifiant }}</td><td>{{ item.get_profil_display }}{% if item.est_admin_technique %} · Admin technique{% endif %}</td><td>{% if item.is_active %}Actif{% else %}Désactivé{% endif %}</td><td><a href="{% url 'reinitialiser_mot_de_passe' item.pk %}">Réinitialiser le mot de passe</a><form method="post" action="{% url 'changer_statut_compte' item.pk %}">{% csrf_token %}<button class="link-button" type="submit">{% if item.is_active %}Désactiver{% else %}Activer{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="5">Aucun compte.</td></tr>{% endfor %}
+  </tbody></table></div>
+</main>
+{% endblock %}

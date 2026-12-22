@@ -1,5 +1,6 @@
 """Réglages de production derrière un reverse proxy HTTPS."""
-from .base import *  # noqa: F403
+
+from .base import *
 
 DEBUG = False
 SESSION_COOKIE_SECURE = True
@@ -9,4 +10,4 @@ SECURE_HSTS_SECONDS = 31_536_000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])  # noqa: F405
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
