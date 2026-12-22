@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: atelier_it
+      POSTGRES_USER: atelier_it
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atelier-local-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atelier_it -d atelier_it"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://atelier_it:${POSTGRES_PASSWORD:-atelier-local-only}@db:5432/atelier_it
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:

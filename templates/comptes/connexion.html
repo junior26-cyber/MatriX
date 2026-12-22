@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Connexion · Atelier IT{% endblock %}
+{% block body %}
+<main class="auth-shell">
+  <section class="auth-card" aria-labelledby="titre-connexion">
+    <div class="brand-mark" aria-hidden="true">A</div>
+    <p class="eyebrow">ATELIER IT · GESTION</p>
+    <h1 id="titre-connexion">Bon retour.</h1>
+    <p class="muted">Connectez-vous à votre espace de travail.</p>
+    {% if form.errors %}<p class="form-error" role="alert">Identifiant ou mot de passe incorrect.</p>{% endif %}
+    <form method="post" class="login-form">
+      {% csrf_token %}
+      <label for="id_username">Identifiant</label>
+      <input id="id_username" name="username" autocomplete="username" required autofocus>
+      <label for="id_password">Mot de passe</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+      <button class="button-primary" type="submit">Se connecter <span aria-hidden="true">→</span></button>
+      <input type="hidden" name="next" value="{{ next }}">
+    </form>
+    <p class="security-note"><span aria-hidden="true">●</span> Accès sécurisé réservé au personnel</p>
+  </section>
+  <aside class="auth-aside" aria-label="Présentation">
+    <div class="aside-content">
+      <span class="aside-kicker">PILOTEZ VOTRE ACTIVITÉ</span>
+      <h2>Du stock à la caisse,<br>tout au même endroit.</h2>
+      <p>Ventes, approvisionnements et trésorerie réunis dans un espace clair et maîtrisé.</p>
+      <div class="aside-rule"></div><span class="aside-caption">MATÉRIAUX · GESTION · CONFIANCE</span>
+    </div>
+    <div class="decor-grid" aria-hidden="true"></div>
+  </aside>
+</main>
+{% endblock %}

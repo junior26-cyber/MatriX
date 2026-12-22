@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Accueil · Atelier IT{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar"><a class="brand" href="/">Atelier<span>IT</span></a><form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button class="button-quiet">Se déconnecter</button></form></nav>
+  <section class="welcome"><p class="eyebrow">ESPACE DE TRAVAIL</p><h1>Bonjour, {{ user.get_full_name|default:user.username }}.</h1><p class="muted">Votre espace de gestion Atelier IT est prêt.</p><div class="welcome-line"></div><p class="phase-note">Les modules métier seront ajoutés dans les prochaines phases de construction.</p></section>
+</main>
+{% endblock %}
