@@ -31,7 +31,10 @@ class SecuriteComptesTests(TestCase):
         self.assertFalse(permission_autorisee(Profil.VENTE, "validation", "valider"))
         self.assertFalse(permission_autorisee(Profil.CAISSE, "approvisionnement", "gerer"))
         self.assertFalse(permission_autorisee(Profil.VENTE, "module_inconnu", "gerer"))
-        self.assertEqual(len(MATRICE_DROITS), 5)
+        self.assertTrue(permission_autorisee(Profil.VENTE, "rapports", "ventes_propres"))
+        self.assertTrue(permission_autorisee(Profil.RESPONSABLE, "rapports", "stock"))
+        self.assertFalse(permission_autorisee(Profil.VENTE, "rapports", "stock"))
+        self.assertEqual(len(MATRICE_DROITS), 6)
 
     def test_connexion_valide_ouvre_une_session(self):
         response = self.client.post(

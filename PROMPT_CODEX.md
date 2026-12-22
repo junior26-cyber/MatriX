@@ -306,7 +306,7 @@ class PasserelleDePaiement(Protocol):
 
 ## 11. Données de démonstration
 
-Commande `python manage.py seed_demo` (idempotente) créant : un compte par profil (mots de passe affichés **uniquement en développement**, jamais en production), une trentaine de produits réalistes (ciment, fer à béton de plusieurs diamètres, carrelage, sable, gravier, tôles, peinture…) répartis en catégories, des clients (particuliers et appels d'offres), des fournisseurs, et des documents à tous les stades des circuits, afin que chaque écran soit démontrable dès le premier lancement.
+Commande `python manage.py seed_demo` (idempotente) créant une trentaine de produits réalistes (ciment, fer à béton de plusieurs diamètres, carrelage, sable, gravier, tôles, peinture…) répartis en catégories, des clients (particuliers et appels d'offres), des fournisseurs et des documents à plusieurs stades des circuits. **Décision utilisateur : ne créer aucun compte de démonstration et ne modifier aucun compte existant.** La commande nécessite un compte Vente et un Responsable existants et est désactivée hors développement.
 
 ---
 

@@ -37,3 +37,13 @@ Le projet est développé par phases conformément à `PROMPT_CODEX.md` et `cahi
 Les modules des phases 3 à 7 sont disponibles depuis l'accueil selon le profil : stock et inventaires, clients et ventes, validations Responsable, caisse et approvisionnement. Une facture soumise attend le Responsable; elle ne modifie le stock qu'après paiement, sauf vente à crédit autorisée sur un client d'appel d'offres. Les réceptions fournisseur et les écarts d'inventaire attendent également validation avant mise à jour du stock. Les paiements mixtes restent désactivés par défaut (`PAIEMENT_MIXTE_ACTIF=False`).
 
 Les moyens Mobile Money et carte passent par `apps/caisse/gateways.py`, avec une passerelle simulée locale. Elle n'envoie aucune requête externe et ne stocke aucune donnée de carte; une passerelle réelle pourra remplacer cette classe.
+
+## Données de démonstration et documentation
+
+Après avoir créé au moins un compte Vente et un compte Responsable, tu peux charger les données fictives en développement avec :
+
+```powershell
+.\.venv\Scripts\python.exe manage.py seed_demo
+```
+
+La commande ne crée ni ne modifie de compte. Elle peut être relancée sans dupliquer les données. Les parcours sont décrits dans [`docs/GUIDE_UTILISATEUR.md`](docs/GUIDE_UTILISATEUR.md), l'architecture dans [`docs/DOCUMENTATION_TECHNIQUE.md`](docs/DOCUMENTATION_TECHNIQUE.md), et le déploiement dans [`docs/GUIDE_DEPLOIEMENT.md`](docs/GUIDE_DEPLOIEMENT.md). Le rapport d'exécution et les limites de couverture sont dans [`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md); le tableau détaillé de conformité est dans [`docs/CONFORMITE.md`](docs/CONFORMITE.md).

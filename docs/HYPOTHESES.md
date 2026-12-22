@@ -12,3 +12,4 @@
 | Validation d'une réception | Responsable avant effet stock | Règle proposée par le prompt | Service de réception |
 | Seuil de remise exceptionnelle | 0 désactive le seuil jusqu'à sa confirmation | Montant non précisé dans le cahier | `SEUIL_REMISE_EXCEPTIONNELLE` dans `.env` |
 | Paiements mixtes | Désactivés par défaut | À activer explicitement après validation | `PAIEMENT_MIXTE_ACTIF` dans `.env` |
+| Comptes de démonstration | Aucun compte n'est créé ou modifié par `seed_demo` | Décision explicite de l'utilisateur | Utilise des comptes Vente et Responsable déjà présents |
