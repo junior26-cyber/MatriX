@@ -1,1 +1,10 @@
-{% extends "base.html" %}{% block title %}Clients · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_factures' %}">Ventes</a></nav><section class="welcome"><h1>Clients</h1>{% if user.profil == "VENTE" %}<a class="button-primary inline-button" href="{% url 'creer_client' %}">Nouveau client</a>{% endif %}<div class="table-wrap"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Type</th><th></th></tr></thead><tbody>{% for c in clients %}<tr><td>{{ c.nom }}</td><td>{{ c.telephone|default:"—" }}</td><td>{{ c.get_type_client_display }}</td><td><a href="{% url 'detail_client' c.pk %}">Ouvrir</a></td></tr>{% empty %}<tr><td colspan="4">Aucun client.</td></tr>{% endfor %}</tbody></table></div>{% include "core/pagination.html" with page=page_obj %}</section></main>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Clients · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_factures' %}">Ventes</a></nav>
+  <section class="welcome"><div class="page-heading"><div><p class="eyebrow">RELATION CLIENT</p><h1>Clients</h1><p class="page-intro">Retrouvez les contacts et les documents associés.</p></div>{% if user.profil == "VENTE" %}<a class="button-primary inline-button" href="{% url 'creer_client' %}">Nouveau client</a>{% endif %}</div>
+    <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Type</th><th>Action</th></tr></thead><tbody>{% for c in clients %}<tr><td>{{ c.nom }}</td><td>{{ c.telephone|default:"—" }}</td><td>{{ c.get_type_client_display }}</td><td><a href="{% url 'detail_client' c.pk %}">Ouvrir la fiche</a></td></tr>{% empty %}<tr><td colspan="4"><div class="empty-state"><h2>Aucun client trouvé</h2><p>Les clients disponibles apparaîtront ici.</p>{% if user.profil == "VENTE" %}<a class="button-primary inline-button" href="{% url 'creer_client' %}">Ajouter un client</a>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div>
+    {% include "core/pagination.html" with page=page_obj %}
+  </section>
+</main>
+{% endblock %}

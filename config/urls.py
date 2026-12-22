@@ -6,7 +6,7 @@ from apps.approvisionnement import views as approvisionnement_views
 from apps.caisse import views as caisse_views
 from apps.clients import views as clients_views
 from apps.comptes import views as comptes_views
-from apps.core import report_views, views
+from apps.core import chart_views, errors, report_views, search_views, views
 from apps.stock import views as stock_views
 from apps.validations import views as validations_views
 from apps.ventes import views as ventes_views
@@ -101,5 +101,18 @@ urlpatterns = [
     path(
         "rapports/<str:type_rapport>/export.csv", report_views.export_rapport_csv, name="export_rapport_csv"
     ),
+    path(
+        "rapports/api/<str:type_rapport>/",
+        chart_views.rapport_graphique_api,
+        name="rapport_graphique_api",
+    ),
+    path(
+        "tableau-de-bord/api/graphiques/", chart_views.dashboard_graphique_api, name="dashboard_graphique_api"
+    ),
+    path("api/recherche/", search_views.recherche_api, name="recherche_api"),
     path("", views.accueil, name="accueil"),
 ]
+
+handler403 = errors.permission_refusee
+handler404 = errors.page_introuvable
+handler500 = errors.erreur_serveur

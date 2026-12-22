@@ -7,7 +7,9 @@ from .models import MoyenPaiement
 
 class PaiementForm(forms.Form):
     montant = forms.DecimalField(min_value=1, max_digits=16, decimal_places=0, label="Montant (FCFA)")
-    moyen = forms.ChoiceField(choices=MoyenPaiement.choices, label="Moyen de paiement")
+    moyen = forms.ChoiceField(
+        choices=MoyenPaiement.choices, label="Moyen de paiement", widget=forms.RadioSelect
+    )
     reference_transaction = forms.CharField(max_length=100, required=False, label="Référence (si nécessaire)")
     cle_idempotence = forms.UUIDField(widget=forms.HiddenInput, initial=uuid4)
 

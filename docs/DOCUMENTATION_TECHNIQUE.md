@@ -56,4 +56,15 @@ Les rapports ventes, stock et caisse sont filtrés en base par période. Les rap
 
 ## Vérifications et limites connues
 
-Les tests actuels couvrent 11 parcours de recette et 13 scénarios de sécurité. Le rapport `docs/RAPPORT_DE_TESTS.md` donne les résultats et la couverture par service. La concurrence de stock doit être exercée avec PostgreSQL avant une mise en production multi-processus. Le verrou de caisse est appliqué par service; aucune contrainte SQL multi-moteur ne bloque les écritures ORM directes après arrêt. La génération PDF, les tests complets de chaque règle RG et la couverture de 85 % restent des travaux à terminer.
+Les tests actuels couvrent 11 parcours de recette, 13 scénarios de sécurité et 13 tests graphiques/recherche/tableaux de bord. Le rapport `docs/RAPPORT_DE_TESTS.md` donne les résultats et la couverture par service. La concurrence de stock doit être exercée avec PostgreSQL avant une mise en production multi-processus. Le verrou de caisse est appliqué par service; aucune contrainte SQL multi-moteur ne bloque les écritures ORM directes après arrêt. La génération PDF côté serveur, les tests complets de chaque règle RG et la couverture de 85 % restent des travaux à terminer.
+
+
+
+
+## Présentation et graphiques
+
+`static/css/tokens.css` centralise couleurs, typographie, espacements et rayons. Le thème respecte la préférence système et peut être basculé puis mémorisé. Les scripts sont auto-hébergés sous la CSP `script-src 'self'`; aucun CDN ou script inline n'est ajouté.
+
+Les API `/rapports/api/<type>/` et `/tableau-de-bord/api/graphiques/` exigent une session, valident les périodes, limitent les appels à 30 par minute et mettent en cache les agrégats 45 secondes par utilisateur/période. Les résultats Vente sont filtrés par créateur. Le rendu SVG est local et fournit barres, courbes et anneaux; Chart.js n'a pas pu être récupéré depuis npm dans cet environnement.
+
+Les graphiques et reçus sont imprimables depuis le navigateur; WeasyPrint n'est pas installé, donc le PDF serveur reste à faire. Les listes utilisent pagination serveur et tri/filtre local sur la page affichée.

@@ -10,3 +10,5 @@ staticfiles/
 htmlcov/
 .ruff_cache/
 logs/
+
+node_modules/

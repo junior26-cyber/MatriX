@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load static %}
+{% block chart_library %}<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>{% endblock %}
 {% block title %}Accueil · MatriX{% endblock %}
 {% block body %}
 <main class="welcome-shell">
@@ -19,19 +21,23 @@
     </nav>
     {% if user.profil == "VENTE" %}
       <section class="dashboard-grid" aria-label="Indicateurs de vente"><article class="dashboard-card"><h2>Documents créés aujourd'hui</h2><strong>{{ dashboard.ventes_jour }} FCFA</strong></article><article class="dashboard-card"><h2>Documents du mois</h2><strong>{{ dashboard.ventes_mois }} FCFA</strong></article><article class="dashboard-card"><h2>À terminer</h2><strong>{{ dashboard.brouillons|length }}</strong></article></section>
+      {% include "core/partials/dashboard_graphs.html" %}
       <h2>Mes brouillons</h2><ul>{% for f in dashboard.brouillons %}<li><a href="{% url 'detail_facture' f.pk %}">{{ f.client.nom }} · {{ f.get_type_document_display }} · {{ f.total_net }} FCFA</a></li>{% empty %}<li>Aucun brouillon.</li>{% endfor %}</ul>
       <h2>Mes documents par statut</h2><ul>{% for item in dashboard.factures_statuts %}<li>{{ item.statut }} · {{ item.nombre }}</li>{% empty %}<li>Aucun document.</li>{% endfor %}</ul>
       {% if dashboard.rejetees %}<h2>Documents rejetés</h2><ul>{% for f in dashboard.rejetees %}<li>{{ f.numero }} · {{ f.motif_rejet }}</li>{% endfor %}</ul>{% endif %}
     {% elif user.profil == "STOCK" %}
       <section class="dashboard-grid" aria-label="Indicateurs de stock"><article class="dashboard-card"><h2>Produits sous le seuil</h2><strong>{{ dashboard.alertes|length }}</strong></article><article class="dashboard-card"><h2>Commandes à réceptionner</h2><strong>{{ dashboard.commandes_a_receptionner|length }}</strong></article><article class="dashboard-card"><h2>Inventaires ouverts</h2><strong>{{ dashboard.inventaires_en_cours|length }}</strong></article></section>
+      {% include "core/partials/dashboard_graphs.html" %}
       <h2>Alertes stock</h2><ul>{% for p in dashboard.alertes %}<li>{{ p.designation }} · {{ p.quantite_stock }} {{ p.get_unite_display }} (seuil {{ p.seuil_alerte }})</li>{% empty %}<li>Aucune alerte.</li>{% endfor %}</ul>
       <h2>Mouvements récents</h2><ul>{% for m in dashboard.mouvements_recents %}<li>{{ m.date_heure }} · {{ m.produit.designation }} · {{ m.get_type_mouvement_display }} {{ m.quantite }}</li>{% empty %}<li>Aucun mouvement.</li>{% endfor %}</ul>
     {% elif user.profil == "CAISSE" %}
       <section class="dashboard-grid" aria-label="Indicateurs de caisse"><article class="dashboard-card"><h2>Factures à encaisser</h2><strong>{{ dashboard.factures_a_encaisser|length }}</strong></article><article class="dashboard-card"><h2>Arrêt de caisse</h2><strong>{% if dashboard.arret_du_jour %}Effectué{% else %}À faire{% endif %}</strong></article></section>
+      {% include "core/partials/dashboard_graphs.html" %}
       <h2>Encaissements du jour</h2><ul>{% for p in dashboard.encaissements_par_moyen %}<li>{{ p.moyen }} · {{ p.total }} FCFA</li>{% endfor %}</ul>
       <h2>Factures à encaisser</h2><ul>{% for f in dashboard.factures_a_encaisser %}<li>{{ f.numero }} · {{ f.client.nom }} · reste {{ f.montant_restant_du }} FCFA</li>{% empty %}<li>Aucune facture à encaisser.</li>{% endfor %}</ul>
     {% elif user.profil == "RESPONSABLE" %}
       <section class="dashboard-grid" aria-label="Indicateurs de direction"><article class="dashboard-card"><h2>Demandes à valider</h2><strong>{{ dashboard.validations_en_attente }}</strong><a href="{% url 'file_validations' %}">Ouvrir la file</a></article><article class="dashboard-card"><h2>Encaissements du jour</h2><strong>{{ dashboard.ca_jour }} FCFA</strong></article><article class="dashboard-card"><h2>Encaissements du mois</h2><strong>{{ dashboard.ca_mois }} FCFA</strong></article><article class="dashboard-card"><h2>Créances à crédit</h2><strong>{{ dashboard.creances }} FCFA</strong></article></section>
+      {% include "core/partials/dashboard_graphs.html" %}
       <h2>Produits les plus vendus ce mois</h2><ul>{% for p in dashboard.produits_plus_vendus %}<li>{{ p.designation }} · {{ p.quantite }} {{ p.unite }}</li>{% empty %}<li>Aucune vente finalisée ce mois.</li>{% endfor %}</ul>
       <h2>Écarts d'inventaire à examiner</h2><ul>{% for inventaire in dashboard.ecarts_inventaire %}<li><a href="{% url 'detail_inventaire' inventaire.pk %}">Inventaire du {{ inventaire.date_creation }}</a></li>{% empty %}<li>Aucun écart en attente.</li>{% endfor %}</ul>
       <h2>Activité par service</h2><ul>{% for a in dashboard.activite_services %}<li>{{ a.type_objet|default:"Autre" }} · {{ a.nombre }} événements</li>{% empty %}<li>Aucune activité.</li>{% endfor %}</ul>

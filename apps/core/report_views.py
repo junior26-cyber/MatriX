@@ -13,6 +13,35 @@ from .forms import PeriodeRapportForm
 from .reporting import rapport_caisse, rapport_stock, rapport_ventes
 
 
+def _donnees_graphique(type_rapport, donnees):
+    if type_rapport == "ventes":
+        lignes = list(donnees["produits"])
+        return {
+            "titre": "Chiffre d’affaires par produit",
+            "labels": [ligne["designation"] for ligne in lignes],
+            "valeurs": [float(ligne["montant"]) for ligne in lignes],
+            "format": "montant",
+            "type": "bar",
+        }
+    if type_rapport == "stock":
+        lignes = list(donnees["par_type"])
+        return {
+            "titre": "Volume des mouvements par type",
+            "labels": [ligne["type_mouvement"].replace("_", " ").title() for ligne in lignes],
+            "valeurs": [float(ligne["nombre"]) for ligne in lignes],
+            "format": "quantite",
+            "type": "bar",
+        }
+    lignes = donnees["par_moyen"]
+    return {
+        "titre": "Encaissements par moyen de paiement",
+        "labels": [ligne["moyen"] for ligne in lignes],
+        "valeurs": [float(ligne["total"]) for ligne in lignes],
+        "format": "montant",
+        "type": "doughnut",
+    }
+
+
 def _periode(request):
     today = timezone.localdate()
     form = PeriodeRapportForm(request.GET or None)
@@ -52,10 +81,19 @@ def rapport(request, type_rapport):
     for cle in ("factures", "produits", "mouvements", "paiements", "mouvements_depenses"):
         if cle in donnees:
             donnees[f"{cle}_page"] = Paginator(donnees[cle], 25).get_page(request.GET.get("page"))
+    graphique = _donnees_graphique(type_rapport, donnees)
+    graphique.update(debut=debut.isoformat(), fin=fin.isoformat())
     return render(
         request,
         "core/rapport.html",
-        {"type_rapport": type_rapport, "form": form, "debut": debut, "fin": fin, "donnees": donnees},
+        {
+            "type_rapport": type_rapport,
+            "form": form,
+            "debut": debut,
+            "fin": fin,
+            "donnees": donnees,
+            "graphique": graphique,
+        },
     )
 
 

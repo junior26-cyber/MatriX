@@ -6,13 +6,20 @@
   <section class="welcome">
     <p class="eyebrow">{{ facture.get_type_document_display }} · {{ facture.get_statut_display }}</p>
     <h1>{{ facture.numero|default:"Brouillon" }}</h1>
+    <button class="button-quiet print-action" type="button" data-print>Imprimer / PDF</button>
+    <ol class="validation-stepper" aria-label="Progression du document">
+      <li class="{% if facture.statut != 'BROUILLON' %}is-complete{% else %}is-current{% endif %}"><span>1</span>Brouillon</li>
+      <li class="{% if facture.statut == 'EN_ATTENTE_VALIDATION' or facture.statut == 'VALIDEE' or facture.statut == 'PAYEE' or facture.statut == 'A_CREDIT' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'BROUILLON' %}is-next{% endif %}"><span>2</span>Validation</li>
+      <li class="{% if facture.statut == 'VALIDEE' or facture.statut == 'PAYEE' or facture.statut == 'A_CREDIT' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'EN_ATTENTE_VALIDATION' %}is-next{% endif %}"><span>3</span>Traitement</li>
+      <li class="{% if facture.statut == 'PAYEE' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'VALIDEE' or facture.statut == 'A_CREDIT' %}is-next{% endif %}"><span>4</span>Clôture</li>
+    </ol>
     <p>Client : {{ facture.client.nom }}{% if facture.document_source %} · Issu de {{ facture.document_source.numero|default:"un brouillon" }}{% endif %}</p>
     <div class="table-wrap"><table><thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>
     {% for l in facture.lignes.all %}<tr><td>{{ l.designation }}</td><td>{{ l.quantite }} {{ l.unite }}</td><td>{{ l.prix_unitaire }}</td><td>{{ l.total_ligne }}</td></tr>{% empty %}<tr><td colspan="4">Aucune ligne.</td></tr>{% endfor %}
     </tbody></table></div>
     <p>Total brut : {{ facture.total_brut }} FCFA · Remise : {{ facture.montant_remise }} FCFA · <strong>Total net : {{ facture.total_net }} FCFA</strong></p>
     {% if editable %}
-      <h2>Ajouter un produit</h2><form method="post">{% csrf_token %}{{ ligne_form.as_p }}<button class="button-primary" name="action" value="ligne">Ajouter</button></form>
+      <h2>Ajouter un produit</h2><form method="post" data-line-form>{% csrf_token %}{{ ligne_form.as_p }}<output class="line-estimate" data-line-estimate aria-live="polite">Choisissez un produit et une quantité.</output><button class="button-primary" name="action" value="ligne">Ajouter la ligne</button></form>
       <h2>Remise</h2><form method="post">{% csrf_token %}{{ remise_form.as_p }}<button class="button-primary" name="action" value="remise">Appliquer</button></form>
       <form method="post">{% csrf_token %}<button class="button-primary" name="action" value="soumettre">Soumettre le document</button>{% if facture.type_document == "FACTURE" and facture.client.type_client == "APPEL_OFFRES" %}<button class="button-primary" name="action" value="soumettre_credit">Demander une vente à crédit</button>{% endif %}</form>
     {% endif %}

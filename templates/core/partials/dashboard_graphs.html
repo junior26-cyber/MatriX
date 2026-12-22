@@ -1,0 +1,13 @@
+<section class="dashboard-chart-section" aria-labelledby="dashboard-graphs-heading" data-dashboard-api="{% url 'dashboard_graphique_api' %}">
+  <div class="dashboard-chart-toolbar">
+    <div><p class="eyebrow">ANALYSE DE L’ACTIVITÉ</p><h2 id="dashboard-graphs-heading">Indicateurs graphiques</h2></div>
+    <label for="dashboard-chart-period" class="sr-only">Période des graphiques</label>
+    <select id="dashboard-chart-period" data-dashboard-period><option value="aujourdhui">Aujourd’hui</option><option value="7jours">7 jours</option><option value="30jours" selected>30 jours</option><option value="ce_mois">Ce mois</option><option value="mois_dernier">Mois dernier</option><option value="12mois">12 mois</option></select>
+    <button class="button-quiet" type="button" data-dashboard-refresh>Actualiser</button>
+    <span class="chart-updated" data-dashboard-updated aria-live="polite"></span>
+  </div>
+  <div class="dashboard-chart-grid" data-dashboard-chart-list aria-live="polite">
+    <article class="dashboard-chart-card chart-loading" aria-hidden="true"></article>
+    <article class="dashboard-chart-card chart-loading" aria-hidden="true"></article>
+  </div>
+</section>

@@ -6,15 +6,17 @@ Exécuté localement le 22 décembre 2026 avec Python 3.14, SQLite et Django 5.2
 
 | Contrôle | Résultat |
 |---|---|
-| `manage.py test` | **24 tests réussis** : 13 tests sécurité/comptes et 11 scénarios de recette |
+| `manage.py test` | **37 tests réussis** : 13 sécurité/comptes, 11 recette, 13 graphiques/recherche/tableaux de bord |
 | `manage.py check` | Réussi, aucun problème signalé |
 | `manage.py check --deploy --settings=config.settings.prod` | Réussi, aucun problème signalé avec la configuration locale présente |
 | `makemigrations --check --dry-run` | Aucune migration en attente |
 | Ruff (code applicatif) | Réussi |
 | Bandit `-ll` | Aucun signalement de sévérité moyenne ou élevée |
-| `pip-audit -r requirements.txt` | Résultat transmis par l'utilisateur : aucune vulnérabilité connue; avertissement Windows de chemin temporaire sans incidence sur le résultat |
+| `pip-audit -r requirements.txt` | La relance n’a pas pu joindre PyPI (socket bloqué); l’utilisateur avait précédemment obtenu « No known vulnerabilities found » |
 | Chargement des templates Django | Tous les templates chargés sans erreur |
 | Chargement `seed_demo` répété | Nombres d'objets stables après stabilisation; aucun compte créé/modifié |
+| API graphique et recherche | Profils vérifiés; périmètre vendeur, période invalide, accès anonyme et charge de requêtes couverts |
+| Scripts/CSP | Deux scripts auto-hébergés; CSP `script-src 'self'`; aucun CDN ni script exécutable inline |
 
 Les 11 scénarios de recette sont dans `apps/core/tests/test_recette.py` et suivent les cas de la section 11.2 du cahier : création produit, réception validée, soumission et validation de facture, vente payée, crédit appel d'offres, reçu, arrêt caisse, validation de commande, périmètre des ventes et rapport vendeur.
 

@@ -1,0 +1,27 @@
+{
+  "name": "projet-it",
+  "version": "1.0.0",
+  "description": "Logiciel web de gestion commerciale, du stock, des approvisionnements et de la caisse pour une entreprise de matériaux de construction.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/junior26-cyber/MatriX.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/junior26-cyber/MatriX/issues"
+  },
+  "homepage": "https://github.com/junior26-cyber/MatriX#readme",
+  "dependencies": {
+    "chart.js": "^4.6.3"
+  }
+}
