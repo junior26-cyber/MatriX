@@ -4,8 +4,8 @@
 <main class="form-shell compact-shell">
   <p class="eyebrow">À CONSERVER EN LIEU SÛR</p>
   <h1>Vos codes de secours</h1>
-  <p class="muted">Chaque code ne peut être utilisé qu'une fois. Cette liste ne sera plus affichée.</p>
+  <p class="muted">Chaque code ne peut être utilisé qu’une seule fois. Cette liste ne sera plus réaffichée.</p>
   <ul class="backup-codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
-  <a class="button-primary inline-button" href="{% url 'accueil' %}">J'ai enregistré mes codes</a>
+  <a class="button-primary button-accent inline-button" href="{% url 'accueil' %}">J’ai enregistré mes codes</a>
 </main>
 {% endblock %}

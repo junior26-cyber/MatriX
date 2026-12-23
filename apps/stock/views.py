@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.comptes.models import Profil
+from apps.core.audit_timeline import construire_timeline_audit
 from apps.core.permissions import profils_requis
 
 from .forms import CategorieForm, ComptageForm, ProduitForm
@@ -105,7 +106,12 @@ def creer_inventaire(request):
 def detail_inventaire(request, inventaire_id):
     inventaire = get_object_or_404(inventaires_visibles(), pk=inventaire_id)
     form = ComptageForm(inventaire=inventaire)
-    return render(request, "stock/inventaire_detail.html", {"inventaire": inventaire, "form": form})
+    timeline_audit = construire_timeline_audit(type_objet="Inventaire", objet_id=inventaire.pk)
+    return render(
+        request,
+        "stock/inventaire_detail.html",
+        {"inventaire": inventaire, "form": form, "timeline_audit": timeline_audit},
+    )
 
 
 @profils_requis(Profil.STOCK)

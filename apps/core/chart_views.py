@@ -85,7 +85,7 @@ def _payload_rapport(type_rapport, utilisateur, debut, fin):
     else:
         donnees = rapport_caisse(debut, fin)
     graphique = _donnees_graphique(type_rapport, donnees)
-    return {
+    payload = {
         "titre": graphique["titre"],
         "format": graphique["format"],
         "labels": graphique["labels"],
@@ -94,6 +94,11 @@ def _payload_rapport(type_rapport, utilisateur, debut, fin):
         "debut": debut.isoformat(),
         "fin": fin.isoformat(),
     }
+    if "orientation" in graphique:
+        payload["orientation"] = graphique["orientation"]
+    if "seuil_caisse" in graphique:
+        payload["seuil_caisse"] = graphique["seuil_caisse"]
+    return payload
 
 
 @profils_requis(Profil.VENTE, Profil.STOCK, Profil.CAISSE, Profil.RESPONSABLE)

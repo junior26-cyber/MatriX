@@ -1,7 +1,76 @@
 {% extends "base.html" %}
+{% load matrix_ui %}
 {% block title %}Reçu {{ paiement.numero_recu }} · MatriX{% endblock %}
 {% block body %}
-<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'tableau_caisse' %}">Caisse</a></nav>
-  <section class="welcome"><article class="receipt-document print-document"><header class="receipt-header"><span class="brand-symbol">M</span><div><p class="eyebrow">REÇU DE PAIEMENT</p><h1>{{ paiement.numero_recu }}</h1></div><span class="receipt-paid">Paiement enregistré</span></header><dl class="receipt-details"><div><dt>Date</dt><dd>{{ paiement.date_heure|date:"d/m/Y à H:i" }}</dd></div><div><dt>Facture</dt><dd>{{ paiement.facture.numero }}</dd></div><div><dt>Client</dt><dd>{{ paiement.facture.client.nom }}</dd></div><div><dt>Moyen de paiement</dt><dd>{{ paiement.get_moyen_display }}</dd></div>{% if paiement.reference_transaction %}<div><dt>Référence</dt><dd>{{ paiement.reference_transaction }}</dd></div>{% endif %}<div><dt>Caissier</dt><dd>{{ paiement.caissier.nom_complet }}</dd></div></dl><div class="receipt-total"><span>Montant encaissé</span><strong>{{ paiement.montant }} FCFA</strong></div><p class="receipt-note">Merci. Ce reçu confirme l’encaissement associé à la facture indiquée.</p></article><div class="page-actions no-print"><button class="button-primary" type="button" data-print>Imprimer le reçu</button><a class="button-quiet inline-button" href="{% url 'tableau_caisse' %}">Retour à la caisse</a></div></section>
+<main class="welcome-shell">
+  <nav class="topbar no-print">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'tableau_caisse' %}">← Retour à la caisse</a>
+  </nav>
+  <section class="welcome">
+    <article class="receipt-document print-document">
+      <header class="receipt-header">
+        <span class="brand-symbol">M</span>
+        <div>
+          <p class="eyebrow">REÇU DE PAIEMENT · MATRIX</p>
+          <h1 class="mono-code">{{ paiement.numero_recu }}</h1>
+        </div>
+        <span class="receipt-paid">Paiement enregistré</span>
+      </header>
+
+      <dl class="receipt-details">
+        <div>
+          <dt>Date &amp; heure</dt>
+          <dd class="tabular-nums">{{ paiement.date_heure|date:"d/m/Y à H:i" }}</dd>
+        </div>
+        <div>
+          <dt>Facture associée</dt>
+          <dd class="mono-code">{{ paiement.facture.numero }}</dd>
+        </div>
+        <div>
+          <dt>Client</dt>
+          <dd>{{ paiement.facture.client.nom }}</dd>
+        </div>
+        <div>
+          <dt>Moyen de paiement</dt>
+          <dd>{{ paiement.get_moyen_display }}</dd>
+        </div>
+        {% if paiement.reference_transaction %}
+        <div>
+          <dt>Référence transaction</dt>
+          <dd class="mono-code">{{ paiement.reference_transaction }}</dd>
+        </div>
+        {% endif %}
+        <div>
+          <dt>Caissier</dt>
+          <dd>{{ paiement.caissier.nom_complet }}</dd>
+        </div>
+      </dl>
+
+      <div class="receipt-total">
+        <span>Montant encaissé</span>
+        <strong>{{ paiement.montant|fcfa }}</strong>
+      </div>
+
+      <div class="auth-cert-card auth-cert-compact">
+        <div class="auth-cert-copy">
+          <p class="eyebrow">AUTHENTICITÉ MATRI-X</p>
+          <p class="receipt-note">Code de contrôle HMAC : <span class="mono-code"><strong>{{ code_controle }}</strong></span></p>
+          <p class="receipt-note">Scannez ce QR code pour confirmer l’encaissement officiel sur le serveur MatriX.</p>
+        </div>
+        <div class="auth-cert-qr">
+          <img src="{% url 'qr_code_document_svg' 'recu' paiement.pk %}" alt="QR code d’authenticité du reçu {{ paiement.numero_recu }}" width="112" height="112">
+        </div>
+      </div>
+
+      <p class="receipt-note">Document justificatif MatriX. Ce reçu confirme l’encaissement rattaché à la facture indiquée.</p>
+    </article>
+
+    <div class="page-actions no-print">
+      <a class="button-primary button-accent inline-button" href="{% url 'telecharger_recu_pdf' paiement.pk %}">Télécharger PDF signé</a>
+      <button class="button-quiet" type="button" data-print>Imprimer le reçu</button>
+      <a class="button-quiet inline-button" href="{% url 'tableau_caisse' %}">Retour à la caisse</a>
+    </div>
+  </section>
 </main>
 {% endblock %}

@@ -1,1 +1,26 @@
-{% extends "base.html" %}{% block title %}Nouveau client · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><section class="welcome"><h1>Nouveau client</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button-primary">Enregistrer</button></form></section></main>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Nouveau client · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_clients' %}">← Clients</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">RELATION CLIENT</p>
+        <h1>Nouveau client</h1>
+      </div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="page-actions">
+        <button class="button-primary button-accent">Enregistrer</button>
+        <a class="button-quiet inline-button" href="{% url 'liste_clients' %}">Annuler</a>
+      </div>
+    </form>
+  </section>
+</main>
+{% endblock %}

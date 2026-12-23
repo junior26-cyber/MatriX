@@ -1,1 +1,42 @@
-{% extends "base.html" %}{% block title %}Encaisser {{ facture.numero }} · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'tableau_caisse' %}">Caisse</a></nav><section class="welcome"><p class="eyebrow">ENCAISSEMENT</p><h1>Facture {{ facture.numero }}</h1><div class="payment-summary"><div><span>Client</span><strong>{{ facture.client.nom }}</strong></div><div><span>Total facture</span><strong>{{ facture.total_net }} FCFA</strong></div><div><span>Reste à encaisser</span><strong>{{ facture.montant_restant_du|default:facture.total_net }} FCFA</strong></div></div><form method="post" class="payment-form">{% csrf_token %}{{ form.as_p }}<button class="button-primary">Confirmer le paiement</button></form></section></main>{% endblock %}
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}Encaisser {{ facture.numero }} · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'tableau_caisse' %}">← Retour à la caisse</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">ENCAISSEMENT · {{ facture.get_statut_display }}</p>
+        <h1>Facture <span class="mono-code">{{ facture.numero }}</span></h1>
+        <p class="page-intro">Vérifiez le reste à encaisser et sélectionnez le moyen de paiement.</p>
+      </div>
+      {% include "core/partials/status_badge.html" with label=facture.get_statut_display %}
+    </div>
+
+    <div class="payment-summary">
+      <div>
+        <span>Client</span>
+        <strong>{{ facture.client.nom }}</strong>
+      </div>
+      <div>
+        <span>Total facture</span>
+        <strong>{{ facture.total_net|fcfa }}</strong>
+      </div>
+      <div>
+        <span>Reste à encaisser</span>
+        <strong>{{ facture.montant_restant_du|default:facture.total_net|fcfa }}</strong>
+      </div>
+    </div>
+
+    <form method="post" class="payment-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="button-primary button-accent">Confirmer le paiement et générer le reçu</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

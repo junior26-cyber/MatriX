@@ -1,0 +1,28 @@
+{% load matrix_ui %}
+<section aria-labelledby="audit-timeline-heading">
+  <h2 id="audit-timeline-heading">Traçabilité &amp; historique d’audit</h2>
+  <ol class="audit-timeline">
+    {% for event in events %}
+    <li class="audit-timeline-item" data-variant="{{ event.variant }}">
+      <div class="audit-timeline-head">
+        <strong>{{ event.quoi }}</strong>
+        <span class="status-cell" data-status="{{ event.variant }}">{{ event.profil }}</span>
+      </div>
+      <div class="audit-timeline-meta">
+        <span><strong>Qui :</strong> {{ event.qui }}</span>
+        <span>·</span>
+        <span class="tabular-nums"><strong>Quand :</strong> {{ event.quand|date:"d/m/Y à H:i" }}</span>
+      </div>
+      {% if event.motif %}
+      <p class="audit-timeline-motif"><strong>Motif / Réf. :</strong> {{ event.motif }}</p>
+      {% endif %}
+    </li>
+    {% empty %}
+    <li class="audit-timeline-item" data-variant="neutral">
+      <div class="audit-timeline-head">
+        <strong>Aucun événement enregistré pour cet élément.</strong>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>

@@ -1,1 +1,40 @@
-{% extends "base.html" %}{% block title %}{{ client.nom }} · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><section class="welcome"><p class="eyebrow">CLIENT</p><h1>{{ client.nom }}</h1><p>{{ client.telephone }} · {{ client.adresse }}</p>{% if user.profil == "VENTE" %}<a class="button-primary inline-button" href="{% url 'creer_document_client' client.pk %}">Créer un document</a>{% endif %}<h2>Documents</h2><ul>{% for f in factures %}<li><a href="{% url 'detail_facture' f.pk %}">{{ f.numero|default:"Brouillon" }} · {{ f.get_type_document_display }} · {{ f.get_statut_display }}</a></li>{% empty %}<li>Aucun document.</li>{% endfor %}</ul></section></main>{% endblock %}
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}{{ client.nom }} · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_clients' %}">← Clients</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">FICHE CLIENT · {{ client.get_type_client_display }}</p>
+        <h1>{{ client.nom }}</h1>
+        <p class="page-intro">{{ client.telephone|default:"Téléphone non renseigné" }} · {{ client.adresse|default:"Adresse non renseignée" }}</p>
+      </div>
+      {% if user.profil == "VENTE" %}
+      <a class="button-primary button-accent inline-button" href="{% url 'creer_document_client' client.pk %}">Créer un document</a>
+      {% endif %}
+    </div>
+
+    <h2>Historique des documents</h2>
+    <ul>
+      {% for f in factures %}
+      <li>
+        <a href="{% url 'detail_facture' f.pk %}">
+          <span class="mono-code">{{ f.numero|default:"Brouillon" }}</span> · {{ f.get_type_document_display }}
+        </a>
+        <div class="page-actions">
+          <strong class="tabular-nums">{{ f.total_net|fcfa }}</strong>
+          {% include "core/partials/status_badge.html" with label=f.get_statut_display %}
+        </div>
+      </li>
+      {% empty %}
+      <li>Aucun document associé à ce client.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</main>
+{% endblock %}

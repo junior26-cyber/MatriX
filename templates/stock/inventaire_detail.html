@@ -1,1 +1,79 @@
-{% extends "base.html" %}{% block title %}Inventaire · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_inventaires' %}">Tous les inventaires</a></nav><section class="welcome"><p class="eyebrow">{{ inventaire.get_statut_display }}</p><h1>Inventaire du {{ inventaire.date_creation }}</h1>{% if inventaire.statut == "EN_COURS" and user.profil == "STOCK" %}<form method="post" action="{% url 'enregistrer_comptage' inventaire.pk %}">{% csrf_token %}{{ form.as_p }}<button class="button-primary">Enregistrer le comptage</button></form><form method="post" action="{% url 'soumettre_inventaire' inventaire.pk %}">{% csrf_token %}<button class="button-primary">Calculer les écarts</button></form>{% endif %}<div class="table-wrap"><table><thead><tr><th>Produit</th><th>Théorique actuel</th><th>Compté</th><th>Écart</th></tr></thead><tbody>{% for l in inventaire.lignes.all %}<tr><td>{{ l.produit.designation }}</td><td>{{ l.quantite_theorique }}</td><td>{{ l.quantite_comptee|default:"—" }}</td><td>{{ l.ecart|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">Aucun produit à inventorier.</td></tr>{% endfor %}</tbody></table></div><p class="muted">Les écarts attendent validation par le Responsable avant tout ajustement du stock.</p></section></main>{% endblock %}
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}Inventaire · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_inventaires' %}">← Tous les inventaires</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">INVENTAIRE · {{ inventaire.get_statut_display }}</p>
+        <h1>Inventaire du <span class="tabular-nums">{{ inventaire.date_creation|date:"d/m/Y à H:i" }}</span></h1>
+        <p class="page-intro">Les écarts identifiés attendent la validation du Responsable avant tout ajustement du stock.</p>
+      </div>
+      {% include "core/partials/status_badge.html" with label=inventaire.get_statut_display %}
+    </div>
+
+    <ol class="validation-stepper" aria-label="Progression de l’inventaire">
+      <li class="{% if inventaire.statut == 'EN_COURS' %}is-current{% else %}is-complete{% endif %}"><span>1</span>En cours</li>
+      <li class="{% if inventaire.statut == 'ECARTS_IDENTIFIES' %}is-current{% elif inventaire.statut == 'VALIDE' %}is-complete{% else %}is-next{% endif %}"><span>2</span>Écarts identifiés</li>
+      <li class="{% if inventaire.statut == 'VALIDE' %}is-complete{% elif inventaire.statut == 'ECARTS_IDENTIFIES' %}is-next{% endif %}"><span>3</span>Validé</li>
+    </ol>
+
+    {% if inventaire.statut == "EN_COURS" and user.profil == "STOCK" %}
+    <div class="panel-grid-2">
+      <section class="surface-panel">
+        <div class="panel-header"><h2>Saisir un comptage</h2></div>
+        <form method="post" action="{% url 'enregistrer_comptage' inventaire.pk %}">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="button-primary">Enregistrer le comptage</button>
+        </form>
+      </section>
+      <section class="surface-panel">
+        <div class="panel-header"><h2>Soumettre les écarts</h2></div>
+        <p class="page-intro">Une fois tous les produits actifs comptés, calculez les écarts et transmettez l’inventaire au Responsable.</p>
+        <form method="post" action="{% url 'soumettre_inventaire' inventaire.pk %}">
+          {% csrf_token %}
+          <button class="button-primary button-accent">Calculer les écarts et soumettre</button>
+        </form>
+      </section>
+    </div>
+    {% endif %}
+
+    <h2>Lignes d’inventaire</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Produit</th><th>Théorique</th><th>Compté</th><th>Écart</th></tr>
+        </thead>
+        <tbody>
+          {% for l in inventaire.lignes.all %}
+          <tr>
+            <td><strong>{{ l.produit.designation }}</strong></td>
+            <td class="numeric">{{ l.quantite_theorique|quantite_fr }}</td>
+            <td class="numeric">{% if l.quantite_comptee is not None %}{{ l.quantite_comptee|quantite_fr }}{% else %}—{% endif %}</td>
+            <td class="numeric">
+              {% if l.ecart is not None %}
+                {% if l.ecart == 0 %}
+                  <span class="status-cell tabular-nums" data-status="success">0</span>
+                {% else %}
+                  <span class="status-cell tabular-nums" data-status="warning">{{ l.ecart|quantite_fr }}</span>
+                {% endif %}
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">Aucun produit à inventorier.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include "core/partials/audit_timeline.html" with events=timeline_audit %}
+  </section>
+</main>
+{% endblock %}

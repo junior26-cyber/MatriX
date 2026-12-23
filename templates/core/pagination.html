@@ -1,1 +1,11 @@
-{% if page and page.paginator.num_pages > 1 %}<nav class="pagination" aria-label="Pagination"><span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>{% if page.has_previous %}<a href="?debut={{ debut }}&fin={{ fin }}&page={{ page.previous_page_number }}">Précédent</a>{% endif %}{% if page.has_next %}<a href="?debut={{ debut }}&fin={{ fin }}&page={{ page.next_page_number }}">Suivant</a>{% endif %}</nav>{% endif %}
+{% if page and page.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+  {% if page.has_previous %}
+  <a href="?{% if debut %}debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}&amp;{% endif %}page={{ page.previous_page_number }}">← Précédent</a>
+  {% endif %}
+  {% if page.has_next %}
+  <a href="?{% if debut %}debut={{ debut|date:'Y-m-d' }}&amp;fin={{ fin|date:'Y-m-d' }}&amp;{% endif %}page={{ page.next_page_number }}">Suivant →</a>
+  {% endif %}
+</nav>
+{% endif %}

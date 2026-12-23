@@ -1,3 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Accès refusé · MatriX{% endblock %}
-{% block body %}<main class="error-page"><p class="eyebrow">ACCÈS PROTÉGÉ</p><p class="error-code">403</p><h1>Vous n’avez pas accès à cette page.</h1><p>Votre profil ne permet pas d’ouvrir cette ressource.</p><a class="button-primary inline-button" href="{% url 'accueil' %}">Retour à l’accueil</a></main>{% endblock %}
+{% block body %}
+<main class="error-page">
+  <p class="eyebrow">ACCÈS PROTÉGÉ</p>
+  <p class="error-code">403</p>
+  <h1>Vous n’avez pas accès à cette page.</h1>
+  <p>Votre profil ne permet pas d’ouvrir cette ressource selon la matrice des droits MatriX.</p>
+  <a class="button-primary inline-button" href="{% url 'accueil' %}">Retour à l’accueil</a>
+</main>
+{% endblock %}

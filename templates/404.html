@@ -1,3 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Page introuvable · MatriX{% endblock %}
-{% block body %}<main class="error-page"><p class="eyebrow">PAGE INTROUVABLE</p><p class="error-code">404</p><h1>Cette page n’existe pas.</h1><p>Le lien a peut-être changé ou la page n’est plus disponible.</p><a class="button-primary inline-button" href="{% url 'accueil' %}">Retour à l’accueil</a></main>{% endblock %}
+{% block body %}
+<main class="error-page">
+  <p class="eyebrow">PAGE INTROUVABLE</p>
+  <p class="error-code">404</p>
+  <h1>Cette page n’existe pas.</h1>
+  <p>Le lien a peut-être changé ou la ressource demandée n’est plus disponible.</p>
+  <a class="button-primary inline-button" href="{% url 'accueil' %}">Retour à l’accueil</a>
+</main>
+{% endblock %}

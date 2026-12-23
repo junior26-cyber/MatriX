@@ -1,16 +1,192 @@
 {% extends "base.html" %}
+{% load matrix_ui %}
 {% block title %}Caisse · MatriX{% endblock %}
 {% block body %}
 <main class="welcome-shell">
-  <nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a></nav>
-  <section class="welcome"><p class="eyebrow">CAISSE</p><h1>Factures encaissables</h1>
-    <div class="table-wrap"><table><thead><tr><th>Facture</th><th>Client</th><th>Total</th><th>Reste dû</th><th>Statut</th><th></th></tr></thead><tbody>
-      {% for f in factures %}<tr><td>{{ f.numero }}</td><td>{{ f.client.nom }}</td><td>{{ f.total_net }}</td><td>{{ f.montant_restant_du }}</td><td>{{ f.get_statut_display }}</td><td>{% if user.profil == "CAISSE" %}<a href="{% url 'payer_facture' f.pk %}">Encaisser</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="6">Aucune facture encaissable.</td></tr>{% endfor %}
-    </tbody></table></div>
-    {% if user.profil == "CAISSE" %}<h2>Enregistrer une dépense</h2><form method="post" action="{% url 'depense_caisse' %}">{% csrf_token %}{{ form_depense.as_p }}<button class="button-primary">Enregistrer la dépense</button></form><form method="post" action="{% url 'arret_caisse' %}">{% csrf_token %}<button class="button-primary">Effectuer l'arrêt du jour</button></form>{% endif %}
-    <h2>Derniers paiements</h2><ul>{% for p in paiements %}<li><a href="{% url 'detail_recu' p.pk %}">{{ p.numero_recu }}</a> · {{ p.facture.numero }} · {{ p.montant }} FCFA · {{ p.get_moyen_display }}</li>{% empty %}<li>Aucun paiement.</li>{% endfor %}</ul>
-    <h2>Arrêts de caisse</h2><ul>{% for a in arrets %}<li>{{ a.jour }} · recettes {{ a.total_recettes }} · dépenses {{ a.total_depenses }}</li>{% empty %}<li>Aucun arrêt.</li>{% endfor %}</ul>
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'accueil' %}">← Tableau de bord</a>
+    <a href="{% url 'rapport' 'caisse' %}">Rapport de caisse</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">TRÉSORERIE &amp; ENCAISSEMENTS</p>
+        <h1>Caisse &amp; Arrêt quotidien</h1>
+        <p class="page-intro">Encaissements, dépenses et suivi du fond minimal de {{ cash_min_float|fcfa }}.</p>
+      </div>
+      {% if user.profil == "CAISSE" and not arret_du_jour %}
+      <form method="post" action="{% url 'arret_caisse' %}" class="inline-action-form">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="button-primary button-accent"
+          data-confirm-trigger
+          data-confirm-tone="warning"
+          data-confirm-title="Confirmer l’arrêt quotidien de caisse"
+          data-confirm-message="Recettes du jour : {{ recettes_jour|fcfa }} · Dépenses : {{ depenses_jour|fcfa }} · Solde net : {{ solde_caisse_jour|fcfa }}. Une fois l’arrêt effectué, toutes les opérations de caisse d’aujourd’hui seront verrouillées et non modifiables."
+          data-confirm-button="Clôturer et verrouiller la journée"
+        >
+          Effectuer l’arrêt du jour
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="caisse-lock-banner" data-locked="{% if arret_du_jour %}true{% else %}false{% endif %}">
+      <div>
+        <p class="eyebrow">
+          {% if arret_du_jour %}JOURNÉE CLÔTURÉE (RG-09){% else %}STATUT DU REGISTRE DE CAISSE{% endif %}
+        </p>
+        <strong>
+          {% if arret_du_jour %}
+            Arrêt de caisse effectué le {{ arret_du_jour.date_arret|date:"d/m/Y à H:i" }} par {{ arret_du_jour.caissier.nom_complet }}.
+          {% else %}
+            Caisse ouverte · Seuil minimal de contrôle : {{ cash_min_float|fcfa }}.
+          {% endif %}
+        </strong>
+        <p class="page-intro">
+          {% if arret_du_jour %}
+            Les encaissements et dépenses sont verrouillés jusqu’à la prochaine journée.
+          {% elif sous_seuil_caisse %}
+            Attention : le solde net du jour ({{ solde_caisse_jour|fcfa }}) est inférieur au seuil de {{ cash_min_float|fcfa }} (écart : -{{ ecart_seuil_caisse|fcfa }}).
+          {% else %}
+            Le solde net du jour dépasse le fond minimal de {{ cash_min_float|fcfa }}.
+          {% endif %}
+        </p>
+      </div>
+      {% if arret_du_jour %}
+      <span class="status-cell" data-status="danger">Verrouillée après clôture</span>
+      {% elif sous_seuil_caisse %}
+      <span class="status-cell tabular-nums" data-status="warning">Écart seuil : -{{ ecart_seuil_caisse|fcfa }}</span>
+      {% else %}
+      <span class="status-cell" data-status="success">Seuil {{ cash_min_float|fcfa }} OK</span>
+      {% endif %}
+    </div>
+
+    <section class="dashboard-grid" aria-label="Synthèse de caisse du jour">
+      <article class="dashboard-card" data-tone="success">
+        <h2>Recettes du jour</h2>
+        <strong>{{ recettes_jour|fcfa }}</strong>
+      </article>
+      <article class="dashboard-card" data-tone="danger">
+        <h2>Dépenses du jour</h2>
+        <strong>{{ depenses_jour|fcfa }}</strong>
+      </article>
+      <article class="dashboard-card" data-tone="{% if sous_seuil_caisse %}warning{% else %}success{% endif %}">
+        <h2>Solde net du jour</h2>
+        <strong>{{ solde_caisse_jour|fcfa }}</strong>
+        <span class="kpi-sub tabular-nums">
+          {% if sous_seuil_caisse %}Écart vs {{ cash_min_float|fcfa }} : -{{ ecart_seuil_caisse|fcfa }}{% else %}Au-dessus du seuil minimal{% endif %}
+        </span>
+      </article>
+      <article class="dashboard-card" data-tone="accent">
+        <h2>Factures en attente</h2>
+        <strong>{{ factures|length }}</strong>
+        <span class="kpi-sub">Validées ou à crédit</span>
+      </article>
+    </section>
+
+    <h2>Factures encaissables</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Facture</th><th>Client</th><th>Total</th><th>Reste dû</th><th>Statut</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for f in factures %}
+          <tr>
+            <td class="mono-code">{{ f.numero }}</td>
+            <td>{{ f.client.nom }}</td>
+            <td class="numeric">{{ f.total_net|fcfa }}</td>
+            <td class="numeric">{{ f.montant_restant_du|fcfa }}</td>
+            <td>{% include "core/partials/status_badge.html" with label=f.get_statut_display %}</td>
+            <td>
+              {% if user.profil == "CAISSE" %}
+              <a href="{% url 'payer_facture' f.pk %}">Encaisser</a>
+              {% else %}
+              <a href="{% url 'detail_facture' f.pk %}">Consulter</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <h2>Aucune facture encaissable</h2>
+                <p>Les factures validées par le Responsable apparaîtront ici.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% include "core/pagination.html" with page=page_obj %}
+
+    <div class="panel-grid-2">
+      <section class="surface-panel">
+        <div class="panel-header">
+          <h2>Encaissements du jour par moyen</h2>
+        </div>
+        <ul>
+          {% for item in paiements_jour_par_moyen %}
+          <li>
+            <span>{{ item.moyen }}</span>
+            <strong class="tabular-nums">{{ item.total|fcfa }}</strong>
+          </li>
+          {% endfor %}
+        </ul>
+
+        {% if user.profil == "CAISSE" %}
+        <h2>Enregistrer une dépense</h2>
+        <form method="post" action="{% url 'depense_caisse' %}">
+          {% csrf_token %}
+          {{ form_depense.as_p }}
+          <button class="button-primary" {% if arret_du_jour %}title="La journée est arrêtée"{% endif %}>Enregistrer la dépense</button>
+        </form>
+        {% endif %}
+      </section>
+
+      <section class="surface-panel">
+        <div class="panel-header">
+          <h2>Derniers paiements</h2>
+        </div>
+        <ul>
+          {% for p in paiements %}
+          <li>
+            <span>
+              <a class="mono-code" href="{% url 'detail_recu' p.pk %}">{{ p.numero_recu }}</a>
+              · <span class="mono-code">{{ p.facture.numero }}</span>
+              · <small class="muted">{{ p.get_moyen_display }}</small>
+            </span>
+            <strong class="tabular-nums">{{ p.montant|fcfa }}</strong>
+          </li>
+          {% empty %}
+          <li>Aucun paiement enregistré.</li>
+          {% endfor %}
+        </ul>
+
+        <div class="panel-header">
+          <h2>Historique des arrêts de caisse</h2>
+        </div>
+        <ul>
+          {% for a in arrets %}
+          <li>
+            <span>
+              <strong class="tabular-nums">{{ a.jour|date:"d/m/Y" }}</strong>
+              · <small class="muted">{{ a.caissier.nom_complet }}</small>
+            </span>
+            <span class="status-cell tabular-nums" data-status="neutral">
+              +{{ a.total_recettes|fcfa }} / -{{ a.total_depenses|fcfa }}
+            </span>
+          </li>
+          {% empty %}
+          <li>Aucun arrêt enregistré.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
   </section>
 </main>
 {% endblock %}

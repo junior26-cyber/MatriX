@@ -7,20 +7,22 @@ from django.utils import timezone
 
 from apps.approvisionnement.models import CommandeFournisseur
 from apps.caisse.models import MouvementCaisse, MoyenPaiement, Paiement
+from apps.clients.models import TypeClient
 from apps.comptes.models import Profil
 from apps.journal.models import JournalAudit
 from apps.stock.models import Inventaire, MouvementStock, Produit
 from apps.ventes.models import Facture, LigneFacture, StatutFacture, TypeDocument
 
 STATUTS_VENTE = [StatutFacture.PAYEE, StatutFacture.A_CREDIT, StatutFacture.SOLDEE]
+CASH_MIN_FLOAT = 200_000
 
 
 def _decimal(value):
     return float(value or Decimal(0))
 
 
-def _chart(identifiant, titre, labels, values, *, unit="count", kind="bar"):
-    return {
+def _chart(identifiant, titre, labels, values, *, unit="count", kind="bar", **extra):
+    payload = {
         "id": identifiant,
         "titre": titre,
         "labels": labels,
@@ -28,6 +30,8 @@ def _chart(identifiant, titre, labels, values, *, unit="count", kind="bar"):
         "format": unit,
         "type": kind,
     }
+    payload.update(extra)
+    return payload
 
 
 def _factures(utilisateur, debut, fin):
@@ -65,10 +69,12 @@ def _produits_vendus(utilisateur, debut, fin):
     rows = lignes.values("designation").annotate(quantite=Sum("quantite")).order_by("-quantite")[:10]
     return _chart(
         "produits-vendus",
-        "Produits les plus vendus",
+        "Top produits vendus",
         [row["designation"] for row in rows],
         [row["quantite"] for row in rows],
         unit="quantite",
+        kind="bar",
+        orientation="horizontal",
     )
 
 
@@ -125,15 +131,37 @@ def _stock_alertes():
         .order_by("quantite_stock", "designation")[:10]
         .values("designation", "quantite_stock", "seuil_alerte")
     )
-    chart = _chart(
+    valeurs = [_decimal(row["quantite_stock"]) for row in rows]
+    seuils = [_decimal(row["seuil_alerte"]) for row in rows]
+    return _chart(
         "stock-alertes",
         "Produits sous le seuil d’alerte",
         [row["designation"] for row in rows],
-        [row["quantite_stock"] for row in rows],
+        valeurs,
         unit="quantite",
+        seuils=seuils,
+        series={"Stock actuel": valeurs, "Seuil minimum": seuils},
     )
-    chart["seuils"] = [_decimal(row["seuil_alerte"]) for row in rows]
-    return chart
+
+
+def _sante_stock():
+    rows = list(
+        Produit.objects.filter(actif=True)
+        .annotate(marge=F("quantite_stock") - F("seuil_alerte"))
+        .order_by("marge", "designation")[:10]
+        .values("designation", "quantite_stock", "seuil_alerte")
+    )
+    valeurs = [_decimal(row["quantite_stock"]) for row in rows]
+    seuils = [_decimal(row["seuil_alerte"]) for row in rows]
+    return _chart(
+        "sante-stock",
+        "Santé du stock vs seuil minimum",
+        [row["designation"] for row in rows],
+        valeurs,
+        unit="quantite",
+        seuils=seuils,
+        series={"Stock actuel": valeurs, "Seuil minimum": seuils},
+    )
 
 
 def _mouvements_temps(debut, fin):
@@ -191,13 +219,60 @@ def _paiements_moyen(debut, fin):
         (label, paiements.filter(moyen=code).aggregate(total=Sum("montant"))["total"] or Decimal(0))
         for code, label in MoyenPaiement.choices
     ]
+    total_encaisse = sum((row[1] for row in rows), Decimal(0))
     return _chart(
         "paiements-moyen",
-        "Encaissements par moyen de paiement",
+        "Répartition caisse par moyen de paiement",
         [row[0] for row in rows],
         [row[1] for row in rows],
         unit="montant",
         kind="doughnut",
+        seuil_caisse=CASH_MIN_FLOAT,
+        kpi_total=_decimal(total_encaisse),
+    )
+
+
+def _ca_vs_creances(debut, fin):
+    ca_rows = (
+        Paiement.objects.filter(date_heure__date__gte=debut, date_heure__date__lte=fin)
+        .annotate(jour=TruncDate("date_heure"))
+        .values("jour")
+        .annotate(total=Sum("montant"))
+        .order_by("jour")
+    )
+    creance_rows = (
+        Facture.objects.filter(
+            type_document=TypeDocument.FACTURE,
+            statut=StatutFacture.A_CREDIT,
+            client__type_client=TypeClient.APPEL_OFFRES,
+            date_creation__date__gte=debut,
+            date_creation__date__lte=fin,
+        )
+        .annotate(jour=TruncDate("date_creation"))
+        .values("jour")
+        .annotate(total=Sum("montant_restant_du"))
+        .order_by("jour")
+    )
+    dates = sorted({row["jour"].isoformat() for row in ca_rows} | {row["jour"].isoformat() for row in creance_rows})
+    ca_map = {row["jour"].isoformat(): _decimal(row["total"]) for row in ca_rows}
+    creance_map = {row["jour"].isoformat(): _decimal(row["total"]) for row in creance_rows}
+    ca_values = [ca_map.get(label, 0.0) for label in dates]
+    creance_values = [creance_map.get(label, 0.0) for label in dates]
+    return _chart(
+        "ca-vs-creances",
+        "CA encaissé vs Créances (Appels d’offres)",
+        dates,
+        ca_values,
+        unit="montant",
+        kind="mixed",
+        series_mixed={
+            "bar": {"label": "CA encaissé", "data": ca_values},
+            "line": {"label": "Créances restant dû (AO)", "data": creance_values},
+        },
+        series={
+            "CA encaissé": ca_values,
+            "Créances restant dû (AO)": creance_values,
+        },
     )
 
 
@@ -340,15 +415,23 @@ def graphiques_tableau_de_bord(utilisateur, debut, fin):
             _validation_vente(utilisateur, debut, fin),
         ]
     if profil == Profil.STOCK:
-        return [_stock_categorie(), _stock_alertes(), _mouvements_temps(debut, fin), _commandes_statut()]
+        return [
+            _sante_stock(),
+            _stock_alertes(),
+            _stock_categorie(),
+            _mouvements_temps(debut, fin),
+            _commandes_statut(),
+        ]
     if profil == Profil.CAISSE:
         return [_paiements_moyen(debut, fin), _finance_temps(debut, fin), _factures_a_encaisser(debut, fin)]
     if profil == Profil.RESPONSABLE:
         return [
-            _ventes_temps(utilisateur, debut, fin),
-            _vendeurs(debut, fin),
+            _ca_vs_creances(debut, fin),
             _produits_vendus(utilisateur, debut, fin),
             _paiements_moyen(debut, fin),
+            _sante_stock(),
+            _ventes_temps(utilisateur, debut, fin),
+            _vendeurs(debut, fin),
             _creances_agees(),
             _statuts_factures(utilisateur, debut, fin),
             _inventaires(),

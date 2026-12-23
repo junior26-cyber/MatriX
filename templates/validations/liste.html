@@ -1,1 +1,84 @@
-{% extends "base.html" %}{% block title %}Validations · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a></nav><section class="welcome"><p class="eyebrow">SUPERVISION</p><h1>File de validation</h1><p class="page-intro">Examinez les éléments et fournissez un motif pour chaque refus.</p><div class="validation-list">{% for d in demandes %}<article class="validation-card"><div class="validation-card-main"><div class="validation-card-heading"><span class="status-cell" data-status="warning">En attente</span><span class="validation-kind">{{ d.get_type_demande_display }}</span></div><h2>Objet {{ d.objet_id }}</h2><p>Soumis par {{ d.demandeur.nom_complet }} · {{ d.date_creation|date:"d/m/Y à H:i" }}</p>{% if d.motif %}<p class="validation-reason"><strong>Motif :</strong> {{ d.motif }}</p>{% endif %}<details class="validation-preview"><summary>Aperçu de la demande</summary><dl>{% for cle, valeur in d.donnees.items %}<div><dt>{{ cle|capfirst }}</dt><dd>{{ valeur }}</dd></div>{% empty %}<div><dt>Objet</dt><dd>{{ d.objet_id }}</dd></div>{% endfor %}</dl></details></div><form method="post" action="{% url 'traiter_demande' d.pk %}" class="validation-decision" data-validation-form>{% csrf_token %}<label for="motif-{{ d.pk }}">Motif de refus</label><textarea id="motif-{{ d.pk }}" name="motif" maxlength="240" rows="3" placeholder="Obligatoire pour refuser"></textarea><div class="validation-actions"><button class="button-primary" name="decision" value="accepter">Valider</button><button class="button-quiet" name="decision" value="refuser">Rejeter</button></div></form></article>{% empty %}<div class="empty-state"><span aria-hidden="true">✓</span><h2>Aucune demande en attente</h2><p>Les opérations à examiner apparaîtront ici.</p></div>{% endfor %}</div>{% include "core/pagination.html" with page=page_obj %}</section></main>{% endblock %}
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}Validations · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'accueil' %}">← Tableau de bord</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">SUPERVISION RESPONSABLE</p>
+        <h1>File de validation</h1>
+        <p class="page-intro">Validez les opérations sensibles ou fournissez un motif explicite pour chaque rejet.</p>
+      </div>
+      {% if demandes %}
+      <span class="status-cell tabular-nums" data-status="warning">{{ demandes|length }} demande{{ demandes|length|pluralize }} en attente</span>
+      {% endif %}
+    </div>
+
+    <div class="validation-list">
+      {% for d in demandes %}
+      <article class="validation-card">
+        <div class="validation-card-main">
+          <div class="validation-card-heading">
+            <span class="status-cell" data-status="warning">En attente de validation</span>
+            <span class="validation-kind">{{ d.get_type_demande_display }}</span>
+          </div>
+          <h2>Objet <span class="mono-code">{{ d.objet_id }}</span></h2>
+          <p>
+            <strong>Qui :</strong> {{ d.demandeur.nom_complet }} ({{ d.demandeur.get_profil_display }})
+            · <strong>Quand :</strong> <span class="tabular-nums">{{ d.date_creation|date:"d/m/Y à H:i" }}</span>
+          </p>
+          {% if d.motif %}
+          <p class="validation-reason"><strong>Motif du demandeur :</strong> {{ d.motif }}</p>
+          {% endif %}
+          <details class="validation-preview">
+            <summary>Aperçu technique de la demande</summary>
+            <dl>
+              {% for cle, valeur in d.donnees.items %}
+              <div><dt>{{ cle|capfirst }}</dt><dd>{{ valeur }}</dd></div>
+              {% empty %}
+              <div><dt>Identifiant objet</dt><dd class="mono-code">{{ d.objet_id }}</dd></div>
+              {% endfor %}
+            </dl>
+          </details>
+        </div>
+
+        <form method="post" action="{% url 'traiter_demande' d.pk %}" class="validation-decision" data-validation-form>
+          {% csrf_token %}
+          <label for="motif-{{ d.pk }}">Motif de décision (obligatoire pour rejeter)</label>
+          <textarea id="motif-{{ d.pk }}" name="motif" maxlength="240" rows="3" placeholder="Obligatoire en cas de refus — conservé dans l’audit"></textarea>
+          <div class="validation-actions">
+            <button class="button-primary" name="decision" value="accepter">Valider</button>
+            <button
+              type="submit"
+              class="button-danger"
+              name="decision"
+              value="refuser"
+              data-confirm-trigger
+              data-require-motif="true"
+              data-confirm-tone="danger"
+              data-confirm-title="Rejeter : {{ d.get_type_demande_display }}"
+              data-confirm-message="Vous êtes sur le point de rejeter la demande soumise par {{ d.demandeur.nom_complet }}. Le motif saisi sera enregistré et visible par le demandeur."
+              data-confirm-button="Confirmer le rejet"
+            >
+              Rejeter
+            </button>
+          </div>
+        </form>
+      </article>
+      {% empty %}
+      <div class="empty-state">
+        <span aria-hidden="true">✓</span>
+        <h2>Aucune demande en attente</h2>
+        <p>Toutes les demandes sensibles ont été traitées.</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% include "core/pagination.html" with page=page_obj %}
+  </section>
+</main>
+{% endblock %}

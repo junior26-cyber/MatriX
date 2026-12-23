@@ -1,15 +1,99 @@
 {% extends "base.html" %}
+{% load matrix_ui %}
 {% block title %}Commande {{ commande.numero }} · MatriX{% endblock %}
 {% block body %}
 <main class="welcome-shell">
-  <nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_commandes' %}">Commandes</a></nav>
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_commandes' %}">← Commandes fournisseurs</a>
+  </nav>
   <section class="welcome">
-    <p class="eyebrow">{{ commande.get_statut_display }}</p><h1>{{ commande.numero }}</h1><p>Fournisseur : {{ commande.fournisseur.nom }}</p>
-    <div class="table-wrap"><table><thead><tr><th>Produit</th><th>Commandé</th><th>Reçu</th><th>Prix estimé</th></tr></thead><tbody>
-      {% for l in commande.lignes.all %}<tr><td>{{ l.produit.designation }}</td><td>{{ l.quantite_commandee }}</td><td>{{ l.quantite_recue }}</td><td>{{ l.prix_unitaire }}</td></tr>{% empty %}<tr><td colspan="4">Aucune ligne.</td></tr>{% endfor %}
-    </tbody></table></div>
-    {% if editable %}<h2>Ajouter un produit</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button-primary" name="action" value="ligne">Ajouter</button><button class="button-primary" name="action" value="soumettre">Soumettre au Responsable</button></form>{% endif %}
-    {% if commande.statut == "VALIDEE" and user.profil == "STOCK" %}<h2>Enregistrer une réception partielle</h2><p>Indiquez les quantités reçues par ligne. Laissez zéro pour une ligne non reçue. Un motif est requis si la réception ne couvre pas le reliquat.</p><form method="post" action="{% url 'receptionner_commande' commande.pk %}">{% csrf_token %}{% for l in commande.lignes.all %}<p><label>{{ l.produit.designation }} — commandé {{ l.quantite_commandee }}, déjà reçu {{ l.quantite_recue }} <input type="number" name="quantite_{{ l.pk }}" min="0" step="0.001" value="0"></label></p>{% endfor %}<p><label>Motif d'écart <input name="motif_ecart" maxlength="240"></label></p><button class="button-primary">Soumettre la réception</button></form>{% endif %}
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">APPROVISIONNEMENT · {{ commande.get_statut_display }}</p>
+        <h1 class="mono-code">{{ commande.numero }}</h1>
+        <p class="page-intro">Fournisseur : <strong>{{ commande.fournisseur.nom }}</strong></p>
+      </div>
+      {% include "core/partials/status_badge.html" with label=commande.get_statut_display %}
+    </div>
+
+    {% if commande.statut == "REJETEE" and commande.motif_rejet %}
+    <div class="caisse-lock-banner" data-locked="true" role="alert">
+      <div>
+        <p class="eyebrow">COMMANDE REJETÉE</p>
+        <strong>Motif du Responsable :</strong>
+        <p class="page-intro">{{ commande.motif_rejet }}</p>
+      </div>
+      <span class="status-cell" data-status="danger">Rejetée</span>
+    </div>
+    {% endif %}
+
+    <ol class="validation-stepper" aria-label="Progression de la commande">
+      <li class="{% if commande.statut != 'BROUILLON' %}is-complete{% else %}is-current{% endif %}"><span>1</span>Brouillon</li>
+      <li class="{% if commande.statut == 'REJETEE' %}is-rejected{% elif commande.statut == 'EN_ATTENTE_VALIDATION' %}is-current{% elif commande.statut == 'VALIDEE' or commande.statut == 'RECEPTIONNEE' %}is-complete{% elif commande.statut == 'BROUILLON' %}is-next{% endif %}"><span>2</span>En attente de validation</li>
+      <li class="{% if commande.statut == 'VALIDEE' %}is-current{% elif commande.statut == 'RECEPTIONNEE' %}is-complete{% elif commande.statut == 'EN_ATTENTE_VALIDATION' %}is-next{% endif %}"><span>3</span>Validée</li>
+      <li class="{% if commande.statut == 'RECEPTIONNEE' %}is-complete{% elif commande.statut == 'VALIDEE' %}is-next{% endif %}"><span>4</span>Réceptionnée</li>
+    </ol>
+
+    <h2>Lignes commandées</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Produit</th><th>Commandé</th><th>Reçu</th><th>Prix unitaire estimé</th></tr>
+        </thead>
+        <tbody>
+          {% for l in commande.lignes.all %}
+          <tr>
+            <td><strong>{{ l.produit.designation }}</strong></td>
+            <td class="numeric">{{ l.quantite_commandee|quantite_fr }}</td>
+            <td class="numeric">{{ l.quantite_recue|quantite_fr }}</td>
+            <td class="numeric">{{ l.prix_unitaire|fcfa }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">Aucune ligne enregistrée dans cette commande.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if editable %}
+    <section class="surface-panel">
+      <div class="panel-header"><h2>Ajouter un produit &amp; soumettre</h2></div>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="validation-actions">
+          <button class="button-primary" name="action" value="ligne">Ajouter la ligne</button>
+          <button class="button-primary button-accent" name="action" value="soumettre">Soumettre au Responsable</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if commande.statut == "VALIDEE" and user.profil == "STOCK" %}
+    <section class="surface-panel">
+      <div class="panel-header"><h2>Enregistrer une réception (partielle ou complète)</h2></div>
+      <p class="page-intro">Indiquez les quantités reçues par ligne. Laissez zéro pour une ligne non reçue. Un motif est obligatoire si la réception ne couvre pas le reliquat.</p>
+      <form method="post" action="{% url 'receptionner_commande' commande.pk %}">
+        {% csrf_token %}
+        {% for l in commande.lignes.all %}
+        <p>
+          <label>{{ l.produit.designation }} — commandé {{ l.quantite_commandee|quantite_fr }}, déjà reçu {{ l.quantite_recue|quantite_fr }}
+            <input type="number" name="quantite_{{ l.pk }}" min="0" step="0.001" value="0">
+          </label>
+        </p>
+        {% endfor %}
+        <p>
+          <label>Motif d’écart (obligatoire en cas d’écart)
+            <input name="motif_ecart" maxlength="240" placeholder="Précisez la raison d’une réception partielle">
+          </label>
+        </p>
+        <button class="button-primary button-accent">Soumettre la réception au Responsable</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% include "core/partials/audit_timeline.html" with events=timeline_audit %}
   </section>
 </main>
 {% endblock %}

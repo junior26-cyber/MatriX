@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.comptes.models import Profil
+from apps.core.audit_timeline import construire_timeline_audit
 from apps.core.permissions import profils_requis
 
 from .forms import CommandeForm, FournisseurForm, LigneCommandeForm
@@ -80,8 +81,21 @@ def detail_commande(request, commande_id):
             else:
                 messages.success(request, "Commande envoyée au Responsable.")
         return redirect("detail_commande", commande_id=commande.pk)
+    reception_ids = [str(pk) for pk in commande.receptions.values_list("pk", flat=True)]
+    timeline_audit = construire_timeline_audit(
+        type_objet="CommandeFournisseur",
+        objet_id=commande.pk,
+        extra_ids=reception_ids,
+    )
     return render(
-        request, "approvisionnement/detail.html", {"commande": commande, "editable": editable, "form": form}
+        request,
+        "approvisionnement/detail.html",
+        {
+            "commande": commande,
+            "editable": editable,
+            "form": form,
+            "timeline_audit": timeline_audit,
+        },
     )
 
 

@@ -22,6 +22,7 @@ def _donnees_graphique(type_rapport, donnees):
             "valeurs": [float(ligne["montant"]) for ligne in lignes],
             "format": "montant",
             "type": "bar",
+            "orientation": "horizontal",
         }
     if type_rapport == "stock":
         lignes = list(donnees["par_type"])
@@ -39,6 +40,7 @@ def _donnees_graphique(type_rapport, donnees):
         "valeurs": [float(ligne["total"]) for ligne in lignes],
         "format": "montant",
         "type": "doughnut",
+        "seuil_caisse": 200_000,
     }
 
 

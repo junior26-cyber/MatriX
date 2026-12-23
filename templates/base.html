@@ -1,10 +1,10 @@
-{% load static tailwind_cli %}
+{% load static tailwind_cli matrix_ui %}
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#172b3a">
+  <meta name="theme-color" content="#1e293b">
   <title>{% block title %}MatriX{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
@@ -13,47 +13,232 @@
   {% tailwind_css %}
   {% block chart_library %}{% endblock %}
   <script src="{% static 'js/charts/config.js' %}" defer></script>
+  <script src="{% static 'js/charts/renderer.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
 <body>
-  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Changer le thème" title="Changer le thème"><span aria-hidden="true" data-theme-icon>☾</span><span class="sr-only" data-theme-label>Activer le thème sombre</span></button>
   {% if user.is_authenticated %}
   <div class="app-layout">
+    <div class="sidebar-backdrop" data-sidebar-backdrop aria-hidden="true"></div>
     <aside class="app-sidebar" id="navigation-principale">
-      <a class="sidebar-brand" href="{% url 'accueil' %}" aria-label="MatriX, accueil"><span class="brand-symbol">M</span><span>Matri<span class="brand-accent">X</span><small>GESTION D’ACTIVITÉ</small></span></a>
-      <div class="sidebar-caption">ESPACE DE TRAVAIL</div>
+      <a class="sidebar-brand" href="{% url 'accueil' %}" aria-label="MatriX, accueil">
+        <span class="brand-symbol">M</span>
+        <span>Matri<span class="brand-accent">X</span><small>NÉGOCE MATÉRIAUX</small></span>
+      </a>
+      <div class="sidebar-caption">ESPACE OPÉRATIONNEL</div>
       <nav class="sidebar-nav" aria-label="Navigation principale">
-        <a href="{% url 'accueil' %}"><span class="nav-icon">⌂</span>Vue d’ensemble</a>
-        <a href="{% url 'liste_produits' %}"><span class="nav-icon">▦</span>Catalogue stock</a>
-        {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}<a href="{% url 'liste_clients' %}"><span class="nav-icon">♙</span>Clients</a>{% endif %}
-        <a href="{% url 'liste_factures' %}"><span class="nav-icon">▤</span>Ventes</a>
-        {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}
-        <div class="sidebar-caption">LOGISTIQUE</div>
-        <a href="{% url 'liste_inventaires' %}"><span class="nav-icon">▣</span>Inventaires</a>
-        <a href="{% url 'liste_commandes' %}"><span class="nav-icon">⇄</span>Approvisionnement</a>
+        <a href="{% url 'accueil' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          </span>
+          Vue d’ensemble
+        </a>
+        <a href="{% url 'liste_produits' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>
+          </span>
+          Catalogue stock
+        </a>
+        {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}
+        <a href="{% url 'liste_clients' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          Clients
+        </a>
         {% endif %}
-        {% if user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}<div class="sidebar-caption">FINANCES</div><a href="{% url 'tableau_caisse' %}"><span class="nav-icon">◉</span>Caisse</a>{% endif %}
-        {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}<a href="{% url 'rapport' 'ventes' %}"><span class="nav-icon">▥</span>Rapport ventes</a>{% endif %}
-        {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}<a href="{% url 'rapport' 'stock' %}"><span class="nav-icon">▥</span>Rapport stock</a>{% endif %}
-        {% if user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}<a href="{% url 'rapport' 'caisse' %}"><span class="nav-icon">▥</span>Rapport caisse</a>{% endif %}
-        {% if user.profil == "RESPONSABLE" %}<div class="sidebar-caption">SUPERVISION</div><a href="{% url 'file_validations' %}"><span class="nav-icon">✓</span>Validations{% if navigation.validations_en_attente %}<span class="nav-count">{{ navigation.validations_en_attente }}</span>{% endif %}</a>{% endif %}
-        {% if user.est_admin_technique or user.is_superuser %}<a href="{% url 'liste_comptes' %}"><span class="nav-icon">⚙</span>Comptes</a>{% endif %}
+        <a href="{% url 'liste_factures' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          </span>
+          Ventes
+        </a>
+        {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}
+        <div class="sidebar-caption">LOGISTIQUE &amp; ACHATS</div>
+        <a href="{% url 'liste_inventaires' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          Inventaires
+        </a>
+        <a href="{% url 'liste_commandes' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          </span>
+          Approvisionnement
+        </a>
+        {% endif %}
+        {% if user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}
+        <div class="sidebar-caption">TRÉSORERIE</div>
+        <a href="{% url 'tableau_caisse' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          </span>
+          Caisse
+        </a>
+        {% endif %}
+        <div class="sidebar-caption">RAPPORTS</div>
+        {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}
+        <a href="{% url 'rapport' 'ventes' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </span>
+          Rapport ventes
+        </a>
+        {% endif %}
+        {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}
+        <a href="{% url 'rapport' 'stock' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+          </span>
+          Rapport stock
+        </a>
+        {% endif %}
+        {% if user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}
+        <a href="{% url 'rapport' 'caisse' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg>
+          </span>
+          Rapport caisse
+        </a>
+        {% endif %}
+        {% if user.profil == "RESPONSABLE" or user.est_admin_technique or user.is_superuser %}
+        <div class="sidebar-caption">SUPERVISION</div>
+        {% endif %}
+        {% if user.profil == "RESPONSABLE" %}
+        <a href="{% url 'file_validations' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          Validations
+          {% if navigation.validations_en_attente %}<span class="nav-count">{{ navigation.validations_en_attente }}</span>{% endif %}
+        </a>
+        {% endif %}
+        {% if user.est_admin_technique or user.is_superuser %}
+        <a href="{% url 'liste_comptes' %}">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          Comptes
+        </a>
+        {% endif %}
       </nav>
-      <div class="sidebar-user"><span class="user-avatar">{{ user.nom_complet|default:user.identifiant|slice:":1"|upper }}</span><span class="user-meta"><strong>{{ user.nom_complet|default:user.identifiant }}</strong><small>{{ user.get_profil_display }}</small></span><form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button type="submit" class="logout-button" aria-label="Se déconnecter" title="Se déconnecter">↗</button></form></div>
+      <div class="sidebar-user">
+        <span class="user-avatar">{{ user.nom_complet|default:user.identifiant|slice:":1"|upper }}</span>
+        <span class="user-meta">
+          <strong>{{ user.nom_complet|default:user.identifiant }}</strong>
+          <small>{{ user.get_profil_display }}</small>
+        </span>
+        <form method="post" action="{% url 'deconnexion' %}">
+          {% csrf_token %}
+          <button type="submit" class="logout-button" aria-label="Se déconnecter" title="Se déconnecter">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </form>
+      </div>
     </aside>
+
     <div class="app-main">
-      <button class="mobile-menu-button" type="button" aria-controls="navigation-principale" aria-expanded="false">☰ <span>Menu</span></button>
-      <button class="global-search-trigger" type="button" data-search-open aria-haspopup="dialog"><span aria-hidden="true">⌕</span> Rechercher <kbd>Ctrl K</kbd></button>
+      <header class="workspace-header no-print">
+        <div class="workspace-header-left">
+          <button class="mobile-menu-button" type="button" aria-controls="navigation-principale" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            <span>Menu</span>
+          </button>
+          <div class="workspace-context-crumb">
+            <strong>MatriX</strong>
+            <span aria-hidden="true">/</span>
+            <span>XOF (FCFA)</span>
+          </div>
+          <button class="global-search-trigger" type="button" data-search-open aria-haspopup="dialog" aria-label="Recherche rapide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Rechercher…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+        </div>
+        <div class="workspace-header-right">
+          {% if caisse_ui %}
+          <a
+            href="{% url 'tableau_caisse' %}"
+            class="caisse-float-pill"
+            data-state="{% if caisse_ui.caisse_arretee %}locked{% elif caisse_ui.critique %}danger{% elif caisse_ui.sous_seuil %}warning{% else %}success{% endif %}"
+            title="Seuil minimal de caisse : {{ caisse_ui.cash_min_float|fcfa }}"
+          >
+            {% if caisse_ui.caisse_arretee %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Caisse clôturée</span>
+            <span class="caisse-float-extra">· {{ caisse_ui.solde_jour|fcfa }}</span>
+            {% elif caisse_ui.sous_seuil %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+            <span>Caisse : {{ caisse_ui.solde_jour|fcfa }}</span>
+            <span class="caisse-float-extra">· Écart seuil -{{ caisse_ui.ecart_seuil|fcfa }}</span>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+            <span>Caisse : {{ caisse_ui.solde_jour|fcfa }}</span>
+            <span class="caisse-float-extra">· Seuil 200 000 FCFA OK</span>
+            {% endif %}
+          </a>
+          {% endif %}
+          <span class="role-badge" data-role="{{ user.profil|profil_variant }}">{{ user.get_profil_display }}</span>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Changer le thème" title="Changer le thème">
+            <span aria-hidden="true" data-theme-icon>☾</span>
+            <span class="sr-only" data-theme-label>Activer le thème sombre</span>
+          </button>
+        </div>
+      </header>
+
       <dialog class="command-dialog" aria-labelledby="command-dialog-title" data-command-dialog data-search-api="{% url 'recherche_api' %}">
-        <div class="command-dialog-head"><h2 id="command-dialog-title">Aller à</h2><button type="button" class="command-close" data-search-close aria-label="Fermer">×</button></div>
+        <div class="command-dialog-head">
+          <h2 id="command-dialog-title">Navigation &amp; recherche rapide</h2>
+          <button type="button" class="command-close" data-search-close aria-label="Fermer">×</button>
+        </div>
         <label class="sr-only" for="command-search-input">Rechercher un module</label>
-        <input class="command-search-input" id="command-search-input" type="search" placeholder="Rechercher une page…" autocomplete="off" data-search-input>
+        <input class="command-search-input" id="command-search-input" type="search" placeholder="Produit, facture, client, commande ou module…" autocomplete="off" data-search-input>
         <div class="command-results" data-command-results></div>
         <p class="command-hint">Utilisez ↑ ↓ puis Entrée · Échap pour fermer</p>
       </dialog>
+
+      <dialog class="matrix-modal" aria-labelledby="matrix-confirm-title" data-confirm-dialog>
+        <div class="matrix-modal-head">
+          <h2 id="matrix-confirm-title" data-confirm-title>Confirmer l’opération</h2>
+          <button type="button" class="command-close" data-confirm-cancel aria-label="Fermer">×</button>
+        </div>
+        <div class="matrix-modal-body">
+          <p data-confirm-body></p>
+          <div class="matrix-modal-motif" data-confirm-motif-group hidden>
+            <label for="matrix-confirm-motif">Motif obligatoire (tracé dans le journal d’audit)</label>
+            <textarea id="matrix-confirm-motif" rows="3" maxlength="240" placeholder="Précisez la raison du rejet ou de l’annulation…" data-confirm-motif-input></textarea>
+            <span class="matrix-modal-error" data-confirm-motif-error hidden>Veuillez saisir un motif avant de confirmer.</span>
+          </div>
+        </div>
+        <div class="matrix-modal-foot">
+          <button type="button" class="button-quiet" data-confirm-cancel>Annuler</button>
+          <button type="button" class="button-primary" data-confirm-submit>Confirmer</button>
+        </div>
+      </dialog>
+  {% else %}
+      <button class="theme-toggle theme-toggle-floating no-print" type="button" data-theme-toggle aria-label="Changer le thème" title="Changer le thème">
+        <span aria-hidden="true" data-theme-icon>☾</span>
+        <span class="sr-only" data-theme-label>Activer le thème sombre</span>
+      </button>
   {% endif %}
-  {% if messages %}<div class="messages" aria-live="polite">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+
+  {% if messages %}
+  <div class="messages" aria-live="polite">
+    {% for message in messages %}
+    <div class="message {{ message.tags }}" data-toast role="status">
+      <span>{{ message }}</span>
+      <button type="button" class="toast-close" data-toast-close aria-label="Fermer la notification">×</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   {% block body %}{% endblock %}
-  {% if user.is_authenticated %}</div></div>{% endif %}
+
+  {% if user.is_authenticated %}
+    </div>
+  </div>
+  {% endif %}
 </body>
 </html>

@@ -1,1 +1,26 @@
-{% extends "base.html" %}{% block title %}Nouvel inventaire · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><section class="welcome"><h1>Démarrer un inventaire ?</h1><p>Les quantités théoriques seront enregistrées comme instantané. Le comptage et la soumission n'ajustent pas le stock.</p><form method="post">{% csrf_token %}<button class="button-primary">Créer l'inventaire</button> <a href="{% url 'liste_inventaires' %}">Annuler</a></form></section></main>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Nouvel inventaire · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_inventaires' %}">← Inventaires</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">CONTRÔLE PHYSIQUE</p>
+        <h1>Démarrer un inventaire ?</h1>
+        <p class="page-intro">Les quantités théoriques seront figées comme instantané. Le comptage et la soumission n’ajustent pas le stock avant validation du Responsable.</p>
+      </div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="page-actions">
+        <button class="button-primary button-accent">Créer l’inventaire</button>
+        <a class="button-quiet inline-button" href="{% url 'liste_inventaires' %}">Annuler</a>
+      </div>
+    </form>
+  </section>
+</main>
+{% endblock %}

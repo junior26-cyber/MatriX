@@ -1,34 +1,174 @@
 {% extends "base.html" %}
+{% load matrix_ui %}
 {% block title %}Document {{ facture.numero|default:"brouillon" }} · MatriX{% endblock %}
 {% block body %}
 <main class="welcome-shell">
-  <nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_factures' %}">Documents</a></nav>
+  <nav class="topbar no-print">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_factures' %}">← Documents de vente</a>
+  </nav>
   <section class="welcome">
-    <p class="eyebrow">{{ facture.get_type_document_display }} · {{ facture.get_statut_display }}</p>
-    <h1>{{ facture.numero|default:"Brouillon" }}</h1>
-    <button class="button-quiet print-action" type="button" data-print>Imprimer / PDF</button>
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">{{ facture.get_type_document_display }} · {{ facture.client.get_type_client_display }}</p>
+        <h1 class="mono-code">{{ facture.numero|default:"Brouillon" }}</h1>
+        <p class="page-intro">
+          Client : <strong>{{ facture.client.nom }}</strong>
+          {% if facture.document_source %} · Issu de <span class="mono-code">{{ facture.document_source.numero|default:"un brouillon" }}</span>{% endif %}
+        </p>
+      </div>
+      <div class="page-actions no-print">
+        {% include "core/partials/status_badge.html" with label=facture.get_statut_display %}
+        <a class="button-primary inline-button" href="{% url 'telecharger_facture_pdf' facture.pk %}">Télécharger PDF</a>
+        <button class="button-quiet" type="button" data-print>Imprimer</button>
+      </div>
+    </div>
+
+    {% if facture.statut == "REJETEE" and facture.motif_rejet %}
+    <div class="caisse-lock-banner" data-locked="true" role="alert">
+      <div>
+        <p class="eyebrow">DOCUMENT REJETÉ</p>
+        <strong>Motif communiqué par le Responsable :</strong>
+        <p class="page-intro">{{ facture.motif_rejet }}</p>
+      </div>
+      <span class="status-cell" data-status="danger">Rejetée</span>
+    </div>
+    {% endif %}
+
     <ol class="validation-stepper" aria-label="Progression du document">
       <li class="{% if facture.statut != 'BROUILLON' %}is-complete{% else %}is-current{% endif %}"><span>1</span>Brouillon</li>
-      <li class="{% if facture.statut == 'EN_ATTENTE_VALIDATION' or facture.statut == 'VALIDEE' or facture.statut == 'PAYEE' or facture.statut == 'A_CREDIT' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'BROUILLON' %}is-next{% endif %}"><span>2</span>Validation</li>
-      <li class="{% if facture.statut == 'VALIDEE' or facture.statut == 'PAYEE' or facture.statut == 'A_CREDIT' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'EN_ATTENTE_VALIDATION' %}is-next{% endif %}"><span>3</span>Traitement</li>
-      <li class="{% if facture.statut == 'PAYEE' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'VALIDEE' or facture.statut == 'A_CREDIT' %}is-next{% endif %}"><span>4</span>Clôture</li>
+      <li class="{% if facture.statut == 'REJETEE' %}is-rejected{% elif facture.statut == 'EN_ATTENTE_VALIDATION' %}is-current{% elif facture.statut == 'VALIDEE' or facture.statut == 'PAYEE' or facture.statut == 'A_CREDIT' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'BROUILLON' %}is-next{% endif %}"><span>2</span>En attente de validation</li>
+      <li class="{% if facture.statut == 'ANNULEE' %}is-rejected{% elif facture.statut == 'VALIDEE' or facture.statut == 'A_CREDIT' %}is-current{% elif facture.statut == 'PAYEE' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'EN_ATTENTE_VALIDATION' %}is-next{% endif %}"><span>3</span>{% if facture.statut == 'A_CREDIT' %}À crédit{% else %}Validée{% endif %}</li>
+      <li class="{% if facture.statut == 'PAYEE' or facture.statut == 'SOLDEE' %}is-complete{% elif facture.statut == 'VALIDEE' or facture.statut == 'A_CREDIT' %}is-next{% endif %}"><span>4</span>{% if facture.statut == 'SOLDEE' %}Soldée{% else %}Payée / Clôturée{% endif %}</li>
     </ol>
-    <p>Client : {{ facture.client.nom }}{% if facture.document_source %} · Issu de {{ facture.document_source.numero|default:"un brouillon" }}{% endif %}</p>
-    <div class="table-wrap"><table><thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>
-    {% for l in facture.lignes.all %}<tr><td>{{ l.designation }}</td><td>{{ l.quantite }} {{ l.unite }}</td><td>{{ l.prix_unitaire }}</td><td>{{ l.total_ligne }}</td></tr>{% empty %}<tr><td colspan="4">Aucune ligne.</td></tr>{% endfor %}
-    </tbody></table></div>
-    <p>Total brut : {{ facture.total_brut }} FCFA · Remise : {{ facture.montant_remise }} FCFA · <strong>Total net : {{ facture.total_net }} FCFA</strong></p>
+
+    <section class="dashboard-grid" aria-label="Totaux du document">
+      <article class="dashboard-card">
+        <h2>Total brut</h2>
+        <strong>{{ facture.total_brut|fcfa }}</strong>
+      </article>
+      <article class="dashboard-card" data-tone="warning">
+        <h2>Remise appliquée</h2>
+        <strong>{{ facture.montant_remise|fcfa }}</strong>
+      </article>
+      <article class="dashboard-card" data-tone="accent">
+        <h2>Total net</h2>
+        <strong>{{ facture.total_net|fcfa }}</strong>
+      </article>
+      {% if facture.statut == "VALIDEE" or facture.statut == "A_CREDIT" %}
+      <article class="dashboard-card" data-tone="danger">
+        <h2>Montant restant dû</h2>
+        <strong>{{ facture.montant_restant_du|fcfa }}</strong>
+      </article>
+      {% endif %}
+    </section>
+
+    <h2>Lignes du document</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Produit</th><th>Quantité</th><th>Prix unitaire</th><th>Total ligne</th></tr>
+        </thead>
+        <tbody>
+          {% for l in facture.lignes.all %}
+          <tr>
+            <td><strong>{{ l.designation }}</strong></td>
+            <td class="numeric">{{ l.quantite|quantite_fr }} {{ l.unite }}</td>
+            <td class="numeric">{{ l.prix_unitaire|fcfa }}</td>
+            <td class="numeric">{{ l.total_ligne|fcfa }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">Aucune ligne enregistrée dans ce document.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
     {% if editable %}
-      <h2>Ajouter un produit</h2><form method="post" data-line-form>{% csrf_token %}{{ ligne_form.as_p }}<output class="line-estimate" data-line-estimate aria-live="polite">Choisissez un produit et une quantité.</output><button class="button-primary" name="action" value="ligne">Ajouter la ligne</button></form>
-      <h2>Remise</h2><form method="post">{% csrf_token %}{{ remise_form.as_p }}<button class="button-primary" name="action" value="remise">Appliquer</button></form>
-      <form method="post">{% csrf_token %}<button class="button-primary" name="action" value="soumettre">Soumettre le document</button>{% if facture.type_document == "FACTURE" and facture.client.type_client == "APPEL_OFFRES" %}<button class="button-primary" name="action" value="soumettre_credit">Demander une vente à crédit</button>{% endif %}</form>
+    <div class="panel-grid-2 no-print">
+      <section class="surface-panel">
+        <div class="panel-header"><h2>Ajouter un produit</h2></div>
+        <form method="post" data-line-form>
+          {% csrf_token %}
+          {{ ligne_form.as_p }}
+          <output class="line-estimate" data-line-estimate aria-live="polite">Choisissez un produit et une quantité.</output>
+          <button class="button-primary" name="action" value="ligne">Ajouter la ligne</button>
+        </form>
+      </section>
+
+      <section class="surface-panel">
+        <div class="panel-header"><h2>Remise &amp; soumission</h2></div>
+        <form method="post">
+          {% csrf_token %}
+          {{ remise_form.as_p }}
+          <button class="button-quiet" name="action" value="remise">Appliquer la remise</button>
+        </form>
+        <form method="post">
+          {% csrf_token %}
+          <div class="validation-actions">
+            <button class="button-primary button-accent" name="action" value="soumettre">Soumettre le document</button>
+            {% if facture.type_document == "FACTURE" and facture.client.type_client == "APPEL_OFFRES" %}
+            <button class="button-quiet" name="action" value="soumettre_credit">Demander une vente à crédit (AO)</button>
+            {% endif %}
+          </div>
+        </form>
+      </section>
+    </div>
     {% endif %}
+
     {% if user.profil == "VENTE" and facture.statut == "VALIDEE" and facture.type_document != "FACTURE" %}
-      <h2>Convertir en facture</h2><form method="post" action="{% url 'convertir_document' facture.pk 'FACTURE' %}">{% csrf_token %}<button class="button-primary">Créer une facture brouillon</button></form>
+    <section class="surface-panel no-print">
+      <div class="panel-header"><h2>Convertir en facture</h2></div>
+      <form method="post" action="{% url 'convertir_document' facture.pk 'FACTURE' %}">
+        {% csrf_token %}
+        <button class="button-primary button-accent">Créer une facture brouillon</button>
+      </form>
+    </section>
     {% endif %}
+
     {% if peut_annuler %}
-      <h2>Demander l'annulation</h2><form method="post" action="{% url 'annuler_facture' facture.pk %}">{% csrf_token %}<label>Motif <input name="motif" maxlength="240" required></label><button class="button-quiet">Envoyer au Responsable</button></form>
+    <section class="surface-panel no-print">
+      <div class="panel-header"><h2>Demander l’annulation</h2></div>
+      <form method="post" action="{% url 'annuler_facture' facture.pk %}">
+        {% csrf_token %}
+        <p>
+          <label for="motif-annulation">Motif d’annulation (obligatoire)</label>
+          <input id="motif-annulation" name="motif" maxlength="240" required placeholder="Ex. erreur de quantité ou annulation client">
+        </p>
+        <button
+          type="submit"
+          class="button-danger"
+          data-confirm-trigger
+          data-require-motif="true"
+          data-confirm-tone="danger"
+          data-confirm-title="Demander l’annulation de la facture {{ facture.numero }}"
+          data-confirm-message="Cette demande sera transmise au Responsable pour validation. Indiquez le motif exact ci-dessous."
+          data-confirm-button="Envoyer la demande d’annulation"
+        >
+          Envoyer au Responsable
+        </button>
+      </form>
+    </section>
     {% endif %}
+
+    {% include "core/partials/audit_timeline.html" with events=timeline_audit %}
+
+    <section class="auth-cert-card" aria-labelledby="cert-facture-heading">
+      <div class="auth-cert-copy">
+        <p class="eyebrow">CERTIFICAT D’AUTHENTICITÉ ANTI-FRAUDE</p>
+        <h2 id="cert-facture-heading">Vérification par QR Code (HMAC-SHA256)</h2>
+        <p class="page-intro">Ce QR code est également intégré en vectoriel dans le PDF serveur afin de permettre aux clients Appels d’offres et au Responsable de contrôler l’authenticité du document.</p>
+        <p class="receipt-note">Code de contrôle : <span class="mono-code"><strong>{{ code_controle }}</strong></span></p>
+        <div class="page-actions no-print">
+          <a class="button-quiet inline-button" href="{{ verification_url }}" target="_blank" rel="noopener">Tester la vérification</a>
+          <a class="button-primary inline-button" href="{% url 'telecharger_facture_pdf' facture.pk %}">Télécharger PDF signé</a>
+        </div>
+      </div>
+      <div class="auth-cert-qr">
+        <img src="{% url 'qr_code_document_svg' 'facture' facture.pk %}" alt="QR code d’authenticité du document {{ facture.numero|default:'brouillon' }}" width="132" height="132">
+        <small>Scanner pour vérifier</small>
+      </div>
+    </section>
   </section>
 </main>
 {% endblock %}

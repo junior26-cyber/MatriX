@@ -1,47 +1,339 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static matrix_ui %}
 {% block chart_library %}<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>{% endblock %}
 {% block title %}Accueil · MatriX{% endblock %}
 {% block body %}
 <main class="welcome-shell">
-  <nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><div class="top-actions"><span class="profile-pill">{{ user.get_profil_display }}</span><form method="post" action="{% url 'deconnexion' %}">{% csrf_token %}<button class="button-quiet">Se déconnecter</button></form></div></nav>
   <section class="welcome">
-    <p class="eyebrow">TABLEAU DE BORD · {{ dashboard.aujourd_hui }}</p>
-    <h1>Bonjour, {{ user.get_full_name|default:user.identifiant }}.</h1>
-    {% if user.est_admin_technique or user.is_superuser %}<a class="button-primary inline-button" href="{% url 'liste_comptes' %}">Gérer les comptes</a>{% endif %}
-    {% if user.profil != "RESPONSABLE" and not user.est_admin_technique %}{% if user.is_verified %}<p class="security-note">Double authentification activée</p>{% else %}<p class="phase-note"><a href="{% url 'configurer_2fa' %}">Activer la double authentification (facultatif)</a></p>{% endif %}{% endif %}
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">TABLEAU DE BORD · {{ dashboard.aujourd_hui|date:"d/m/Y" }}</p>
+        <h1>Bonjour, {{ user.get_full_name|default:user.identifiant }}.</h1>
+        <p class="page-intro">Pilotage opérationnel en temps réel · Montants en XOF (FCFA).</p>
+      </div>
+      <div class="page-actions">
+        {% if user.est_admin_technique or user.is_superuser %}
+        <a class="button-primary inline-button" href="{% url 'liste_comptes' %}">Gérer les comptes</a>
+        {% endif %}
+        {% if user.profil != "RESPONSABLE" and not user.est_admin_technique %}
+          {% if user.is_verified %}
+          <span class="status-cell" data-status="success">2FA active</span>
+          {% else %}
+          <a class="button-quiet inline-button" href="{% url 'configurer_2fa' %}">Activer la 2FA</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
     <nav class="module-links" aria-label="Modules MatriX">
-      <a class="button-primary inline-button" href="{% url 'liste_produits' %}">Catalogue stock</a>
-      {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'liste_inventaires' %}">Inventaires</a><a class="button-primary inline-button" href="{% url 'liste_commandes' %}">Approvisionnement</a><a class="button-primary inline-button" href="{% url 'rapport' 'stock' %}">Rapport stock</a>{% endif %}
-      {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'liste_clients' %}">Clients</a>{% endif %}
-      <a class="button-primary inline-button" href="{% url 'liste_factures' %}">Ventes</a>
-      {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'rapport' 'ventes' %}">Rapport ventes</a>{% endif %}
-      {% if user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'tableau_caisse' %}">Caisse</a><a class="button-primary inline-button" href="{% url 'rapport' 'caisse' %}">Rapport caisse</a>{% endif %}
-      {% if user.profil == "RESPONSABLE" %}<a class="button-primary inline-button" href="{% url 'file_validations' %}">Validations</a>{% endif %}
+      <a class="button-quiet inline-button" href="{% url 'liste_produits' %}">Catalogue stock</a>
+      {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}
+      <a class="button-quiet inline-button" href="{% url 'liste_inventaires' %}">Inventaires</a>
+      <a class="button-quiet inline-button" href="{% url 'liste_commandes' %}">Approvisionnement</a>
+      <a class="button-quiet inline-button" href="{% url 'rapport' 'stock' %}">Rapport stock</a>
+      {% endif %}
+      {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}
+      <a class="button-quiet inline-button" href="{% url 'liste_clients' %}">Clients</a>
+      {% endif %}
+      <a class="button-quiet inline-button" href="{% url 'liste_factures' %}">Ventes</a>
+      {% if user.profil == "VENTE" or user.profil == "RESPONSABLE" %}
+      <a class="button-quiet inline-button" href="{% url 'rapport' 'ventes' %}">Rapport ventes</a>
+      {% endif %}
+      {% if user.profil == "CAISSE" or user.profil == "RESPONSABLE" %}
+      <a class="button-quiet inline-button" href="{% url 'tableau_caisse' %}">Caisse</a>
+      <a class="button-quiet inline-button" href="{% url 'rapport' 'caisse' %}">Rapport caisse</a>
+      {% endif %}
+      {% if user.profil == "RESPONSABLE" %}
+      <a class="button-primary inline-button" href="{% url 'file_validations' %}">
+        Validations{% if dashboard.validations_en_attente %} ({{ dashboard.validations_en_attente }}){% endif %}
+      </a>
+      {% endif %}
     </nav>
+
     {% if user.profil == "VENTE" %}
-      <section class="dashboard-grid" aria-label="Indicateurs de vente"><article class="dashboard-card"><h2>Documents créés aujourd'hui</h2><strong>{{ dashboard.ventes_jour }} FCFA</strong></article><article class="dashboard-card"><h2>Documents du mois</h2><strong>{{ dashboard.ventes_mois }} FCFA</strong></article><article class="dashboard-card"><h2>À terminer</h2><strong>{{ dashboard.brouillons|length }}</strong></article></section>
+      <section class="dashboard-grid" aria-label="Indicateurs de vente">
+        <article class="dashboard-card" data-tone="accent">
+          <h2>Documents créés aujourd’hui</h2>
+          <strong>{{ dashboard.ventes_jour|fcfa }}</strong>
+          <a href="{% url 'creer_document' %}">Nouveau document →</a>
+        </article>
+        <article class="dashboard-card">
+          <h2>Documents du mois</h2>
+          <strong>{{ dashboard.ventes_mois|fcfa }}</strong>
+          <a href="{% url 'liste_factures' %}">Voir mes documents →</a>
+        </article>
+        <article class="dashboard-card" data-tone="warning">
+          <h2>Brouillons à terminer</h2>
+          <strong>{{ dashboard.brouillons|length }}</strong>
+          <span class="kpi-sub">En attente de soumission</span>
+        </article>
+      </section>
+
       {% include "core/partials/dashboard_graphs.html" %}
-      <h2>Mes brouillons</h2><ul>{% for f in dashboard.brouillons %}<li><a href="{% url 'detail_facture' f.pk %}">{{ f.client.nom }} · {{ f.get_type_document_display }} · {{ f.total_net }} FCFA</a></li>{% empty %}<li>Aucun brouillon.</li>{% endfor %}</ul>
-      <h2>Mes documents par statut</h2><ul>{% for item in dashboard.factures_statuts %}<li>{{ item.statut }} · {{ item.nombre }}</li>{% empty %}<li>Aucun document.</li>{% endfor %}</ul>
-      {% if dashboard.rejetees %}<h2>Documents rejetés</h2><ul>{% for f in dashboard.rejetees %}<li>{{ f.numero }} · {{ f.motif_rejet }}</li>{% endfor %}</ul>{% endif %}
+
+      <div class="panel-grid-2">
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Mes brouillons</h2>
+            <a class="button-quiet" href="{% url 'creer_document' %}">Créer</a>
+          </div>
+          <ul>
+            {% for f in dashboard.brouillons %}
+            <li>
+              <a href="{% url 'detail_facture' f.pk %}">{{ f.client.nom }} · {{ f.get_type_document_display }}</a>
+              <span class="tabular-nums"><strong>{{ f.total_net|fcfa }}</strong></span>
+            </li>
+            {% empty %}
+            <li>Aucun brouillon en cours.</li>
+            {% endfor %}
+          </ul>
+        </section>
+
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Mes documents par statut</h2>
+          </div>
+          <ul>
+            {% for item in dashboard.factures_statuts %}
+            <li>
+              {% include "core/partials/status_badge.html" with label=item.statut %}
+              <strong class="tabular-nums">{{ item.nombre }}</strong>
+            </li>
+            {% empty %}
+            <li>Aucun document.</li>
+            {% endfor %}
+          </ul>
+          {% if dashboard.rejetees %}
+          <h3>Documents rejetés</h3>
+          <ul>
+            {% for f in dashboard.rejetees %}
+            <li>
+              <a href="{% url 'detail_facture' f.pk %}">{{ f.numero|default:"Document" }}</a>
+              <span class="status-cell" data-status="danger">{{ f.motif_rejet }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </section>
+      </div>
+
     {% elif user.profil == "STOCK" %}
-      <section class="dashboard-grid" aria-label="Indicateurs de stock"><article class="dashboard-card"><h2>Produits sous le seuil</h2><strong>{{ dashboard.alertes|length }}</strong></article><article class="dashboard-card"><h2>Commandes à réceptionner</h2><strong>{{ dashboard.commandes_a_receptionner|length }}</strong></article><article class="dashboard-card"><h2>Inventaires ouverts</h2><strong>{{ dashboard.inventaires_en_cours|length }}</strong></article></section>
+      <section class="dashboard-grid" aria-label="Indicateurs de stock">
+        <article class="dashboard-card" data-tone="{% if dashboard.alertes %}danger{% else %}success{% endif %}">
+          <h2>Produits sous le seuil</h2>
+          <strong>{{ dashboard.alertes|length }}</strong>
+          <a href="{% url 'liste_produits' %}">Consulter le catalogue →</a>
+        </article>
+        <article class="dashboard-card" data-tone="accent">
+          <h2>Commandes à réceptionner</h2>
+          <strong>{{ dashboard.commandes_a_receptionner|length }}</strong>
+          <a href="{% url 'liste_commandes' %}">Voir les commandes →</a>
+        </article>
+        <article class="dashboard-card">
+          <h2>Inventaires ouverts</h2>
+          <strong>{{ dashboard.inventaires_en_cours|length }}</strong>
+          <a href="{% url 'liste_inventaires' %}">Gérer les inventaires →</a>
+        </article>
+      </section>
+
       {% include "core/partials/dashboard_graphs.html" %}
-      <h2>Alertes stock</h2><ul>{% for p in dashboard.alertes %}<li>{{ p.designation }} · {{ p.quantite_stock }} {{ p.get_unite_display }} (seuil {{ p.seuil_alerte }})</li>{% empty %}<li>Aucune alerte.</li>{% endfor %}</ul>
-      <h2>Mouvements récents</h2><ul>{% for m in dashboard.mouvements_recents %}<li>{{ m.date_heure }} · {{ m.produit.designation }} · {{ m.get_type_mouvement_display }} {{ m.quantite }}</li>{% empty %}<li>Aucun mouvement.</li>{% endfor %}</ul>
+
+      <div class="panel-grid-2">
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Alertes de seuil minimum</h2>
+            <a class="button-quiet" href="{% url 'liste_produits' %}">Catalogue</a>
+          </div>
+          <ul>
+            {% for p in dashboard.alertes %}
+            <li>
+              <span><strong>{{ p.designation }}</strong></span>
+              <span class="status-cell tabular-nums" data-status="warning">{{ p.quantite_stock|quantite_fr }} {{ p.get_unite_display }} / seuil {{ p.seuil_alerte|quantite_fr }}</span>
+            </li>
+            {% empty %}
+            <li>Aucune alerte : tous les produits sont au-dessus du seuil.</li>
+            {% endfor %}
+          </ul>
+        </section>
+
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Mouvements récents</h2>
+            <a class="button-quiet" href="{% url 'liste_mouvements' %}">Historique</a>
+          </div>
+          <ul>
+            {% for m in dashboard.mouvements_recents %}
+            <li>
+              <span>{{ m.produit.designation }} · <small class="muted tabular-nums">{{ m.date_heure|date:"d/m H:i" }}</small></span>
+              <span class="status-cell tabular-nums" data-status="{{ m.type_mouvement|statut_variant }}">{{ m.get_type_mouvement_display }} {{ m.quantite|quantite_fr }}</span>
+            </li>
+            {% empty %}
+            <li>Aucun mouvement enregistré.</li>
+            {% endfor %}
+          </ul>
+        </section>
+      </div>
+
     {% elif user.profil == "CAISSE" %}
-      <section class="dashboard-grid" aria-label="Indicateurs de caisse"><article class="dashboard-card"><h2>Factures à encaisser</h2><strong>{{ dashboard.factures_a_encaisser|length }}</strong></article><article class="dashboard-card"><h2>Arrêt de caisse</h2><strong>{% if dashboard.arret_du_jour %}Effectué{% else %}À faire{% endif %}</strong></article></section>
+      <section class="dashboard-grid" aria-label="Indicateurs de caisse">
+        <article class="dashboard-card" data-tone="accent">
+          <h2>Factures à encaisser</h2>
+          <strong>{{ dashboard.factures_a_encaisser|length }}</strong>
+          <a href="{% url 'tableau_caisse' %}">Ouvrir la caisse →</a>
+        </article>
+        {% if caisse_ui %}
+        <article class="dashboard-card" data-tone="{% if caisse_ui.critique %}danger{% elif caisse_ui.sous_seuil %}warning{% else %}success{% endif %}">
+          <h2>Solde du jour vs seuil {{ caisse_ui.cash_min_float|fcfa }}</h2>
+          <strong>{{ caisse_ui.solde_jour|fcfa }}</strong>
+          <span class="kpi-sub tabular-nums">
+            {% if caisse_ui.sous_seuil %}
+              Écart sous seuil : -{{ caisse_ui.ecart_seuil|fcfa }}
+            {% else %}
+              Fond minimal respecté
+            {% endif %}
+          </span>
+        </article>
+        {% endif %}
+        <article class="dashboard-card" data-tone="{% if dashboard.arret_du_jour %}success{% else %}warning{% endif %}">
+          <h2>Arrêt de caisse</h2>
+          <strong>{% if dashboard.arret_du_jour %}Effectué{% else %}À faire{% endif %}</strong>
+          <span class="kpi-sub">
+            {% if dashboard.arret_du_jour %}Journée verrouillée{% else %}Caisse ouverte aux encaissements{% endif %}
+          </span>
+        </article>
+      </section>
+
       {% include "core/partials/dashboard_graphs.html" %}
-      <h2>Encaissements du jour</h2><ul>{% for p in dashboard.encaissements_par_moyen %}<li>{{ p.moyen }} · {{ p.total }} FCFA</li>{% endfor %}</ul>
-      <h2>Factures à encaisser</h2><ul>{% for f in dashboard.factures_a_encaisser %}<li>{{ f.numero }} · {{ f.client.nom }} · reste {{ f.montant_restant_du }} FCFA</li>{% empty %}<li>Aucune facture à encaisser.</li>{% endfor %}</ul>
+
+      <div class="panel-grid-2">
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Encaissements du jour par moyen</h2>
+            <a class="button-quiet" href="{% url 'tableau_caisse' %}">Tableau caisse</a>
+          </div>
+          <ul>
+            {% for p in dashboard.encaissements_par_moyen %}
+            <li>
+              <span>{{ p.moyen }}</span>
+              <strong class="tabular-nums">{{ p.total|fcfa }}</strong>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Factures prêtes à encaisser</h2>
+          </div>
+          <ul>
+            {% for f in dashboard.factures_a_encaisser %}
+            <li>
+              <a href="{% url 'payer_facture' f.pk %}">{{ f.numero }} · {{ f.client.nom }}</a>
+              <span class="status-cell tabular-nums" data-status="{{ f.statut|statut_variant }}">Reste {{ f.montant_restant_du|fcfa }}</span>
+            </li>
+            {% empty %}
+            <li>Aucune facture en attente d’encaissement.</li>
+            {% endfor %}
+          </ul>
+        </section>
+      </div>
+
     {% elif user.profil == "RESPONSABLE" %}
-      <section class="dashboard-grid" aria-label="Indicateurs de direction"><article class="dashboard-card"><h2>Demandes à valider</h2><strong>{{ dashboard.validations_en_attente }}</strong><a href="{% url 'file_validations' %}">Ouvrir la file</a></article><article class="dashboard-card"><h2>Encaissements du jour</h2><strong>{{ dashboard.ca_jour }} FCFA</strong></article><article class="dashboard-card"><h2>Encaissements du mois</h2><strong>{{ dashboard.ca_mois }} FCFA</strong></article><article class="dashboard-card"><h2>Créances à crédit</h2><strong>{{ dashboard.creances }} FCFA</strong></article></section>
+      <section class="dashboard-grid" aria-label="Indicateurs de direction">
+        <article class="dashboard-card" data-tone="{% if dashboard.validations_en_attente %}warning{% else %}success{% endif %}">
+          <h2>Demandes à valider</h2>
+          <strong>{{ dashboard.validations_en_attente }}</strong>
+          <a href="{% url 'file_validations' %}">Ouvrir la file de validation →</a>
+        </article>
+        <article class="dashboard-card" data-tone="success">
+          <h2>Encaissements du jour</h2>
+          <strong>{{ dashboard.ca_jour|fcfa }}</strong>
+          {% if caisse_ui %}
+          <span class="kpi-sub tabular-nums">
+            {% if caisse_ui.caisse_arretee %}Arrêt clôturé{% elif caisse_ui.sous_seuil %}Sous seuil {{ caisse_ui.cash_min_float|fcfa }}{% else %}Seuil caisse OK{% endif %}
+          </span>
+          {% endif %}
+        </article>
+        <article class="dashboard-card">
+          <h2>Encaissements du mois</h2>
+          <strong>{{ dashboard.ca_mois|fcfa }}</strong>
+          <a href="{% url 'rapport' 'ventes' %}">Rapport ventes →</a>
+        </article>
+        <article class="dashboard-card" data-tone="accent">
+          <h2>Créances à crédit (AO)</h2>
+          <strong>{{ dashboard.creances|fcfa }}</strong>
+          <span class="kpi-sub">Appels d’offres restant dû</span>
+        </article>
+      </section>
+
       {% include "core/partials/dashboard_graphs.html" %}
-      <h2>Produits les plus vendus ce mois</h2><ul>{% for p in dashboard.produits_plus_vendus %}<li>{{ p.designation }} · {{ p.quantite }} {{ p.unite }}</li>{% empty %}<li>Aucune vente finalisée ce mois.</li>{% endfor %}</ul>
-      <h2>Écarts d'inventaire à examiner</h2><ul>{% for inventaire in dashboard.ecarts_inventaire %}<li><a href="{% url 'detail_inventaire' inventaire.pk %}">Inventaire du {{ inventaire.date_creation }}</a></li>{% empty %}<li>Aucun écart en attente.</li>{% endfor %}</ul>
-      <h2>Activité par service</h2><ul>{% for a in dashboard.activite_services %}<li>{{ a.type_objet|default:"Autre" }} · {{ a.nombre }} événements</li>{% empty %}<li>Aucune activité.</li>{% endfor %}</ul>
-      <h2>Événements récents</h2><ul>{% for e in dashboard.derniers_evenements %}<li>{{ e.date_heure }} · {{ e.identifiant_utilisateur|default:"Système" }} · {{ e.action }}</li>{% empty %}<li>Aucun événement.</li>{% endfor %}</ul>
+
+      <div class="panel-grid-2">
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Top produits vendus ce mois</h2>
+            <a class="button-quiet" href="{% url 'rapport' 'ventes' %}">Détails</a>
+          </div>
+          <ul>
+            {% for p in dashboard.produits_plus_vendus %}
+            <li>
+              <span><strong>{{ p.designation }}</strong></span>
+              <span class="status-cell tabular-nums" data-status="info">{{ p.quantite|quantite_fr }} {{ p.unite }}</span>
+            </li>
+            {% empty %}
+            <li>Aucune vente finalisée ce mois.</li>
+            {% endfor %}
+          </ul>
+
+          <div class="panel-header">
+            <h2>Écarts d’inventaire à examiner</h2>
+            <a class="button-quiet" href="{% url 'liste_inventaires' %}">Inventaires</a>
+          </div>
+          <ul>
+            {% for inventaire in dashboard.ecarts_inventaire %}
+            <li>
+              <a href="{% url 'detail_inventaire' inventaire.pk %}">Inventaire du {{ inventaire.date_creation|date:"d/m/Y" }}</a>
+              <span class="status-cell" data-status="warning">Écarts identifiés</span>
+            </li>
+            {% empty %}
+            <li>Aucun écart d’inventaire en attente.</li>
+            {% endfor %}
+          </ul>
+        </section>
+
+        <section class="surface-panel">
+          <div class="panel-header">
+            <h2>Activité récente &amp; journal d’audit</h2>
+          </div>
+          <ul>
+            {% for a in dashboard.activite_services %}
+            <li>
+              <span>{{ a.type_objet|default:"Autre" }}</span>
+              <strong class="tabular-nums">{{ a.nombre }} événement{{ a.nombre|pluralize }}</strong>
+            </li>
+            {% empty %}
+            <li>Aucune activité ce mois.</li>
+            {% endfor %}
+          </ul>
+          <ol class="audit-timeline">
+            {% for e in dashboard.derniers_evenements %}
+            <li class="audit-timeline-item" data-variant="info">
+              <div class="audit-timeline-head">
+                <strong>{{ e.action|audit_action_label }}</strong>
+                <span class="status-cell" data-status="neutral">{{ e.type_objet|default:"Système" }}</span>
+              </div>
+              <div class="audit-timeline-meta">
+                <span><strong>Qui :</strong> {{ e.identifiant_utilisateur|default:"Système" }}</span>
+                <span>·</span>
+                <span class="tabular-nums"><strong>Quand :</strong> {{ e.date_heure|date:"d/m/Y à H:i" }}</span>
+              </div>
+            </li>
+            {% empty %}
+            <li class="audit-timeline-item">Aucun événement récent.</li>
+            {% endfor %}
+          </ol>
+        </section>
+      </div>
     {% endif %}
   </section>
 </main>

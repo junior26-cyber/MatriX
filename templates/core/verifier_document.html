@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}Vérification d’authenticité · MatriX{% endblock %}
+{% block body %}
+<main class="form-shell compact-shell">
+  <div class="auth-cert-head">
+    <span class="brand-symbol">M</span>
+    <div>
+      <p class="eyebrow">CERTIFICAT D’AUTHENTICITÉ MATRIX</p>
+      <h1>
+        {% if valide %}Document authentique{% else %}Vérification échouée{% endif %}
+      </h1>
+    </div>
+  </div>
+
+  {% if valide %}
+  <div class="caisse-threshold-banner" data-state="success" role="status">
+    <div class="caisse-threshold-head">
+      <span class="caisse-threshold-label">Signature cryptographique HMAC-SHA256 valide</span>
+      <span class="status-cell" data-status="success">Intègre</span>
+    </div>
+    <p class="page-intro">Ce document correspond exactement à l’enregistrement officiel stocké sur le serveur MatriX.</p>
+  </div>
+  {% else %}
+  <div class="caisse-threshold-banner" data-state="danger" role="alert">
+    <div class="caisse-threshold-head">
+      <span class="caisse-threshold-label">Empreinte invalide ou document modifié</span>
+      <span class="status-cell" data-status="danger">Non vérifié</span>
+    </div>
+    <p class="page-intro">Le code de contrôle ne correspond pas à la version officielle du document. Contactez le Responsable avant d’accepter ce justificatif.</p>
+  </div>
+  {% endif %}
+
+  {% if valide %}
+  <dl class="receipt-details">
+    <div>
+      <dt>Type</dt>
+      <dd>{{ type_label }}</dd>
+    </div>
+    <div>
+      <dt>Numéro officiel</dt>
+      <dd class="mono-code"><strong>{{ numero }}</strong></dd>
+    </div>
+    {% if reference_facture %}
+    <div>
+      <dt>Facture associée</dt>
+      <dd class="mono-code">{{ reference_facture }}</dd>
+    </div>
+    {% endif %}
+    <div>
+      <dt>Date d’émission</dt>
+      <dd class="tabular-nums">{{ date_emission|date:"d/m/Y à H:i" }}</dd>
+    </div>
+    <div>
+      <dt>Client (masqué)</dt>
+      <dd>{{ client_masque }}</dd>
+    </div>
+    <div>
+      <dt>Statut officiel</dt>
+      <dd>{% include "core/partials/status_badge.html" with label=statut %}</dd>
+    </div>
+    {% if moyen %}
+    <div>
+      <dt>Moyen de paiement</dt>
+      <dd>{{ moyen }}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <div class="receipt-total">
+    <span>{% if type_doc == "recu" %}Montant encaissé{% else %}Total net officiel{% endif %}</span>
+    <strong>{{ montant|fcfa }}</strong>
+  </div>
+  {% endif %}
+
+  <p class="receipt-note">
+    Code de contrôle : <span class="mono-code"><strong>{{ code_controle }}</strong></span>
+  </p>
+  <p class="receipt-note">
+    Pour préserver la confidentialité commerciale, le détail des lignes et les prix unitaires ne sont pas exposés publiquement.
+  </p>
+</main>
+{% endblock %}

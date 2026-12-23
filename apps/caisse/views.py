@@ -1,15 +1,25 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError
+from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.comptes.models import Profil
+from apps.core.authenticity import (
+    calculer_signature_document,
+    formater_code_controle,
+    url_verification,
+)
+from apps.core.context_processors import CASH_MIN_FLOAT
 from apps.core.permissions import profils_requis
 from apps.ventes.models import Facture, StatutFacture
 
 from .forms import DepenseForm, PaiementForm
-from .models import ArretCaisse, MouvementCaisse, Paiement
+from .models import ArretCaisse, MouvementCaisse, MoyenPaiement, Paiement
 from .services import ErreurCaisse, arreter_caisse, encaisser, enregistrer_depense
 
 
@@ -22,6 +32,32 @@ def tableau_caisse(request):
     mouvements = MouvementCaisse.objects.select_related("utilisateur")[:50]
     arrets = ArretCaisse.objects.select_related("caissier")[:20]
     factures_page = Paginator(factures, 25).get_page(request.GET.get("page"))
+
+    aujourd_hui = timezone.localdate()
+    arret_du_jour = ArretCaisse.objects.select_related("caissier").filter(jour=aujourd_hui).first()
+    paiements_jour = Paiement.objects.filter(date_heure__date=aujourd_hui)
+    paiements_jour_par_moyen = [
+        {
+            "code": code,
+            "moyen": label,
+            "total": paiements_jour.filter(moyen=code).aggregate(total=Sum("montant"))["total"] or Decimal(0),
+        }
+        for code, label in MoyenPaiement.choices
+    ]
+    recettes_jour = (
+        MouvementCaisse.objects.filter(
+            date_heure__date=aujourd_hui, type_mouvement=MouvementCaisse.Type.RECETTE
+        ).aggregate(total=Sum("montant"))["total"]
+        or Decimal(0)
+    )
+    depenses_jour = (
+        MouvementCaisse.objects.filter(
+            date_heure__date=aujourd_hui, type_mouvement=MouvementCaisse.Type.DEPENSE
+        ).aggregate(total=Sum("montant"))["total"]
+        or Decimal(0)
+    )
+    solde_caisse_jour = recettes_jour - depenses_jour
+    seuil = Decimal(CASH_MIN_FLOAT)
     return render(
         request,
         "caisse/tableau.html",
@@ -32,6 +68,14 @@ def tableau_caisse(request):
             "mouvements": mouvements,
             "arrets": arrets,
             "form_depense": DepenseForm(),
+            "cash_min_float": CASH_MIN_FLOAT,
+            "arret_du_jour": arret_du_jour,
+            "paiements_jour_par_moyen": paiements_jour_par_moyen,
+            "recettes_jour": recettes_jour,
+            "depenses_jour": depenses_jour,
+            "solde_caisse_jour": solde_caisse_jour,
+            "ecart_seuil_caisse": max(seuil - solde_caisse_jour, Decimal(0)),
+            "sous_seuil_caisse": solde_caisse_jour < seuil,
         },
     )
 
@@ -56,7 +100,16 @@ def detail_recu(request, paiement_id):
     paiement = get_object_or_404(
         Paiement.objects.select_related("facture__client", "caissier"), pk=paiement_id
     )
-    return render(request, "caisse/recu.html", {"paiement": paiement})
+    signature_auth = calculer_signature_document("recu", paiement)
+    return render(
+        request,
+        "caisse/recu.html",
+        {
+            "paiement": paiement,
+            "code_controle": formater_code_controle(signature_auth),
+            "verification_url": url_verification(request, "recu", paiement),
+        },
+    )
 
 
 @profils_requis(Profil.CAISSE)

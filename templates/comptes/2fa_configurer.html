@@ -4,9 +4,20 @@
 <main class="form-shell">
   <p class="eyebrow">ÉTAPE DE SÉCURITÉ OBLIGATOIRE</p>
   <h1>Configurer la double authentification</h1>
-  <p class="muted">Ajoutez un compte dans votre application TOTP, puis saisissez le code à six chiffres.</p>
-  <section class="secret-panel"><h2>Clé de configuration</h2><code>{{ secret }}</code><p>Gardez cette clé privée. Elle configure votre application d'authentification.</p></section>
-  <details class="uri-details"><summary>Afficher le lien de configuration</summary><code>{{ provisioning_uri }}</code></details>
-  <form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button class="button-primary" type="submit">Vérifier et activer</button></form>
+  <p class="muted">Ajoutez un compte dans votre application TOTP (Aegis, Google Authenticator, Microsoft Authenticator…), puis saisissez le code à six chiffres.</p>
+  <section class="secret-panel">
+    <h2>Clé de configuration</h2>
+    <code>{{ secret }}</code>
+    <p>Gardez cette clé privée. Elle configure votre application d’authentification.</p>
+  </section>
+  <details class="uri-details">
+    <summary>Afficher le lien de configuration</summary>
+    <code>{{ provisioning_uri }}</code>
+  </details>
+  <form method="post" class="stack-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button-primary button-accent" type="submit">Vérifier et activer</button>
+  </form>
 </main>
 {% endblock %}

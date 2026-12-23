@@ -4,6 +4,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.comptes.models import Profil
+from apps.core.audit_timeline import construire_timeline_audit
+from apps.core.authenticity import (
+    calculer_signature_document,
+    formater_code_controle,
+    url_verification,
+)
 from apps.core.permissions import profils_requis
 
 from .forms import DocumentForm, LigneForm, RemiseForm
@@ -92,6 +98,8 @@ def detail_facture(request, facture_id):
             messages.error(request, str(erreur))
         return redirect("detail_facture", facture_id=facture.pk)
     facture.refresh_from_db()
+    timeline_audit = construire_timeline_audit(type_objet="Facture", objet_id=facture.pk)
+    signature_auth = calculer_signature_document("facture", facture)
     return render(
         request,
         "ventes/detail.html",
@@ -101,6 +109,9 @@ def detail_facture(request, facture_id):
             "peut_annuler": peut_annuler,
             "ligne_form": ligne_form,
             "remise_form": remise_form,
+            "timeline_audit": timeline_audit,
+            "code_controle": formater_code_controle(signature_auth),
+            "verification_url": url_verification(request, "facture", facture),
         },
     )
 

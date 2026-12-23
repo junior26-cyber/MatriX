@@ -1,1 +1,55 @@
-{% extends "base.html" %}{% block title %}Inventaires · MatriX{% endblock %}{% block body %}<main class="welcome-shell"><nav class="topbar"><a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a><a href="{% url 'liste_produits' %}">Produits</a></nav><section class="welcome"><h1>Inventaires</h1>{% if user.profil == "STOCK" %}<form method="post" action="{% url 'creer_inventaire' %}">{% csrf_token %}<button class="button-primary">Démarrer un inventaire</button></form>{% endif %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Créé par</th><th>Statut</th><th>Produits</th><th></th></tr></thead><tbody>{% for i in inventaires %}<tr><td>{{ i.date_creation }}</td><td>{{ i.createur.nom_complet }}</td><td>{{ i.get_statut_display }}</td><td>{{ i.lignes.count }}</td><td><a href="{% url 'detail_inventaire' i.pk %}">Ouvrir</a></td></tr>{% empty %}<tr><td colspan="5">Aucun inventaire.</td></tr>{% endfor %}</tbody></table></div>{% include "core/pagination.html" with page=page_obj %}</section></main>{% endblock %}
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}Inventaires · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_produits' %}">← Catalogue stock</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">CONTRÔLE DE STOCK</p>
+        <h1>Inventaires</h1>
+        <p class="page-intro">Comptages physiques et validation des écarts par le Responsable.</p>
+      </div>
+      {% if user.profil == "STOCK" %}
+      <form method="post" action="{% url 'creer_inventaire' %}" class="inline-action-form">
+        {% csrf_token %}
+        <button class="button-primary button-accent">Démarrer un inventaire</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Créé par</th><th>Statut</th><th>Produits</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for i in inventaires %}
+          <tr>
+            <td class="tabular-nums">{{ i.date_creation|date:"d/m/Y à H:i" }}</td>
+            <td>{{ i.createur.nom_complet }}</td>
+            <td>{% include "core/partials/status_badge.html" with label=i.get_statut_display %}</td>
+            <td class="numeric">{{ i.lignes.count }}</td>
+            <td><a href="{% url 'detail_inventaire' i.pk %}">Ouvrir</a></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="empty-state">
+                <h2>Aucun inventaire enregistré</h2>
+                <p>Démarrez un inventaire pour effectuer le comptage physique du dépôt.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "core/pagination.html" with page=page_obj %}
+  </section>
+</main>
+{% endblock %}

@@ -3,8 +3,14 @@
 {% block body %}
 <main class="form-shell compact-shell">
   <p class="eyebrow">CONFIRMATION REQUISE</p>
-  <h1>Changer l'accès au compte</h1>
-  <p>Confirmez-vous le changement d'état du compte de {{ utilisateur.nom_complet }} ?</p>
-  <form method="post" class="stack-form">{% csrf_token %}<button class="button-primary" type="submit">Confirmer le changement</button><a href="{% url 'liste_comptes' %}">Annuler</a></form>
+  <h1>Changer l’accès au compte</h1>
+  <p class="muted">Confirmez-vous le changement d’état du compte de <strong>{{ utilisateur.nom_complet }}</strong> ?</p>
+  <form method="post" class="stack-form">
+    {% csrf_token %}
+    <div class="page-actions">
+      <button class="button-primary button-accent" type="submit">Confirmer le changement</button>
+      <a class="button-quiet inline-button" href="{% url 'liste_comptes' %}">Annuler</a>
+    </div>
+  </form>
 </main>
 {% endblock %}

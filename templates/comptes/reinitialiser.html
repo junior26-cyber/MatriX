@@ -1,5 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Réinitialiser le mot de passe · MatriX{% endblock %}
 {% block body %}
-<main class="form-shell compact-shell"><p class="eyebrow">ADMINISTRATION TECHNIQUE</p><h1>Réinitialiser le mot de passe</h1><p class="muted">Compte : {{ utilisateur.nom_complet }} ({{ utilisateur.identifiant }})</p><form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button class="button-primary" type="submit">Réinitialiser</button></form></main>
+<main class="form-shell compact-shell">
+  <p class="eyebrow">ADMINISTRATION TECHNIQUE</p>
+  <h1>Réinitialiser le mot de passe</h1>
+  <p class="muted">Compte : <strong>{{ utilisateur.nom_complet }}</strong> (<span class="mono-code">{{ utilisateur.identifiant }}</span>)</p>
+  <form method="post" class="stack-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="page-actions">
+      <button class="button-primary button-accent" type="submit">Réinitialiser</button>
+      <a class="button-quiet inline-button" href="{% url 'liste_comptes' %}">Annuler</a>
+    </div>
+  </form>
+</main>
 {% endblock %}

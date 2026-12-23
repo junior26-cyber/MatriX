@@ -6,7 +6,7 @@ from apps.approvisionnement import views as approvisionnement_views
 from apps.caisse import views as caisse_views
 from apps.clients import views as clients_views
 from apps.comptes import views as comptes_views
-from apps.core import chart_views, errors, report_views, search_views, views
+from apps.core import chart_views, errors, report_views, search_views, verification_views, views
 from apps.stock import views as stock_views
 from apps.validations import views as validations_views
 from apps.ventes import views as ventes_views
@@ -84,6 +84,11 @@ urlpatterns = [
     path("ventes/", ventes_views.liste_factures, name="liste_factures"),
     path("ventes/creer/", ventes_views.creer_document_view, name="creer_document"),
     path("ventes/<uuid:facture_id>/", ventes_views.detail_facture, name="detail_facture"),
+    path(
+        "ventes/<uuid:facture_id>/pdf/",
+        verification_views.telecharger_facture_pdf,
+        name="telecharger_facture_pdf",
+    ),
     path("ventes/<uuid:facture_id>/annuler/", ventes_views.annuler_facture, name="annuler_facture"),
     path(
         "ventes/<uuid:facture_id>/convertir/<str:type_document>/",
@@ -95,6 +100,11 @@ urlpatterns = [
     path("caisse/", caisse_views.tableau_caisse, name="tableau_caisse"),
     path("caisse/factures/<uuid:facture_id>/payer/", caisse_views.payer_facture, name="payer_facture"),
     path("caisse/recus/<uuid:paiement_id>/", caisse_views.detail_recu, name="detail_recu"),
+    path(
+        "caisse/recus/<uuid:paiement_id>/pdf/",
+        verification_views.telecharger_recu_pdf,
+        name="telecharger_recu_pdf",
+    ),
     path("caisse/depense/", caisse_views.depense, name="depense_caisse"),
     path("caisse/arret/", caisse_views.arret, name="arret_caisse"),
     path("rapports/<str:type_rapport>/", report_views.rapport, name="rapport"),
@@ -108,6 +118,16 @@ urlpatterns = [
     ),
     path(
         "tableau-de-bord/api/graphiques/", chart_views.dashboard_graphique_api, name="dashboard_graphique_api"
+    ),
+    path(
+        "verifier/qr/<str:type_doc>/<uuid:doc_id>.svg",
+        verification_views.qr_code_document_svg,
+        name="qr_code_document_svg",
+    ),
+    path(
+        "verifier/<str:type_doc>/<uuid:doc_id>/",
+        verification_views.verifier_document,
+        name="verifier_document",
     ),
     path("api/recherche/", search_views.recherche_api, name="recherche_api"),
     path("", views.accueil, name="accueil"),

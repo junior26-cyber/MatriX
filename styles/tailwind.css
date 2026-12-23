@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@source "../templates/**/*.html";
+@source "../static/js/**/*.js";
+@source "../apps/**/forms.py";
+
+@theme {
+  --color-canvas: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-border: #e2e6ec;
+  --color-border-strong: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748b;
+  --color-brand: #1e293b;
+  --color-brand-hover: #0f172a;
+  --color-accent: #d97706;
+  --color-accent-hover: #b45309;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
