@@ -17,7 +17,12 @@
       {% if user.profil == "STOCK" %}
       <div class="page-actions">
         <a class="button-primary inline-button" href="{% url 'creer_commande' %}">Nouvelle commande</a>
+        <a class="button-primary button-accent inline-button" href="{% url 'previsions_rupture' %}">Prévisions de rupture</a>
         <a class="button-quiet inline-button" href="{% url 'creer_fournisseur' %}">Nouveau fournisseur</a>
+      </div>
+      {% else %}
+      <div class="page-actions">
+        <a class="button-quiet inline-button" href="{% url 'previsions_rupture' %}">Prévisions de rupture</a>
       </div>
       {% endif %}
     </div>

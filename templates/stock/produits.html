@@ -20,6 +20,9 @@
         <a class="button-primary inline-button" href="{% url 'creer_produit' %}">Nouveau produit</a>
         <a class="button-quiet inline-button" href="{% url 'creer_categorie' %}">Nouvelle catégorie</a>
         {% endif %}
+        {% if user.profil == "STOCK" or user.profil == "RESPONSABLE" %}
+        <a class="button-quiet inline-button" href="{% url 'previsions_rupture' %}">Prévisions rupture</a>
+        {% endif %}
         <a class="button-quiet inline-button" href="{% url 'liste_inventaires' %}">Inventaires</a>
       </div>
     </div>

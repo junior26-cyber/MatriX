@@ -54,6 +54,16 @@ urlpatterns = [
     path("stock/mouvements/", stock_views.liste_mouvements, name="liste_mouvements"),
     path("approvisionnement/", approvisionnement_views.liste_commandes, name="liste_commandes"),
     path(
+        "approvisionnement/previsions/",
+        approvisionnement_views.previsions_rupture,
+        name="previsions_rupture",
+    ),
+    path(
+        "approvisionnement/commandes/preparer-auto/",
+        approvisionnement_views.preparer_commande_prevision,
+        name="preparer_commande_prevision",
+    ),
+    path(
         "approvisionnement/fournisseurs/creer/",
         approvisionnement_views.creer_fournisseur_view,
         name="creer_fournisseur",

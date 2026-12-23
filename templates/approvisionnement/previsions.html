@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% load matrix_ui %}
+{% block title %}Prévisions de rupture · MatriX{% endblock %}
+{% block body %}
+<main class="welcome-shell">
+  <nav class="topbar">
+    <a class="brand" href="{% url 'accueil' %}">Matri<span>X</span></a>
+    <a href="{% url 'liste_commandes' %}">← Commandes fournisseurs</a>
+    <a href="{% url 'liste_produits' %}">Catalogue stock</a>
+  </nav>
+  <section class="welcome">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">APPROVISIONNEMENT INTELLIGENT · ANALYSE {{ previsions.horizon_jours }} JOURS</p>
+        <h1>Prévisions de rupture &amp; réapprovisionnement</h1>
+        <p class="page-intro">
+          Estimation de l’autonomie par produit à partir des sorties réelles des {{ previsions.horizon_jours }} derniers jours.
+          Cible de couverture : <strong>{{ previsions.cible_jours }} jours</strong>.
+        </p>
+      </div>
+      <form method="get" class="report-filters no-print">
+        <p>
+          <label for="id_cible_jours_filtre">Couverture cible (jours)</label>
+          <select id="id_cible_jours_filtre" name="cible_jours">
+            <option value="15" {% if previsions.cible_jours == 15 %}selected{% endif %}>15 jours</option>
+            <option value="30" {% if previsions.cible_jours == 30 %}selected{% endif %}>30 jours</option>
+            <option value="45" {% if previsions.cible_jours == 45 %}selected{% endif %}>45 jours</option>
+            <option value="60" {% if previsions.cible_jours == 60 %}selected{% endif %}>60 jours</option>
+          </select>
+        </p>
+        <button class="button-quiet" type="submit">Recalculer</button>
+      </form>
+    </div>
+
+    <section class="dashboard-grid" aria-label="Synthèse des risques de rupture">
+      <article class="dashboard-card" data-tone="{% if previsions.nb_rupture %}danger{% else %}success{% endif %}">
+        <h2>En rupture (stock = 0)</h2>
+        <strong>{{ previsions.nb_rupture }}</strong>
+        <span class="kpi-sub">Réapprovisionnement immédiat</span>
+      </article>
+      <article class="dashboard-card" data-tone="{% if previsions.nb_critique %}danger{% else %}success{% endif %}">
+        <h2>Critique (&le; 7 j ou sous seuil)</h2>
+        <strong>{{ previsions.nb_critique }}</strong>
+        <span class="kpi-sub">Priorité haute</span>
+      </article>
+      <article class="dashboard-card" data-tone="{% if previsions.nb_a_surveiller %}warning{% else %}success{% endif %}">
+        <h2>À surveiller (&le; 15 j)</h2>
+        <strong>{{ previsions.nb_a_surveiller }}</strong>
+        <span class="kpi-sub">Anticipation recommandée</span>
+      </article>
+      <article class="dashboard-card" data-tone="accent">
+        <h2>Budget estimé à commander</h2>
+        <strong>{{ previsions.budget_estime|fcfa }}</strong>
+        <span class="kpi-sub tabular-nums">{{ previsions.nb_a_commander }} produit{{ previsions.nb_a_commander|pluralize }} recommandé{{ previsions.nb_a_commander|pluralize }}</span>
+      </article>
+    </section>
+
+    {% if user.profil == "STOCK" and previsions.nb_a_commander %}
+    <form method="post" action="{% url 'preparer_commande_prevision' %}" id="forecast-order-form">
+      {% csrf_token %}
+      <input type="hidden" name="cible_jours" value="{{ previsions.cible_jours }}">
+      <div class="caisse-lock-banner" data-locked="false">
+        <div>
+          <p class="eyebrow">BROUILLON EN 1 CLIC (RG-03 PRÉSERVÉE)</p>
+          <strong>Pré-remplir une commande fournisseur avec les produits sélectionnés</strong>
+          <p class="page-intro">
+            Le document créé reste au statut <strong>Brouillon</strong> : vous pourrez ajuster les quantités et prix avant de le soumettre au Responsable.
+          </p>
+        </div>
+        <div class="page-actions">
+          <label for="{{ form.fournisseur.id_for_label }}" class="sr-only">Fournisseur</label>
+          {{ form.fournisseur }}
+          <button type="submit" class="button-primary button-accent">Préparer le brouillon</button>
+        </div>
+      </div>
+
+      <h2>Analyse détaillée par produit</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Inclure</th>
+              <th>Produit</th>
+              <th>Stock / Seuil</th>
+              <th>Sorties 30 j</th>
+              <th>Autonomie</th>
+              <th>Risque</th>
+              <th>Qté suggérée</th>
+              <th>Coût estimé</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in previsions.lignes %}
+            <tr>
+              <td>
+                {% if item.a_commander %}
+                <input type="checkbox" name="produit_ids" value="{{ item.produit.pk }}" checked aria-label="Inclure {{ item.produit.designation }}">
+                {% else %}
+                <span class="muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ item.produit.designation }}</strong>
+                {% if item.dernier_fournisseur_nom %}
+                <br><small class="muted">Dernier : {{ item.dernier_fournisseur_nom }}</small>
+                {% endif %}
+              </td>
+              <td class="numeric">
+                {{ item.produit.quantite_stock|quantite_fr }} / {{ item.produit.seuil_alerte|quantite_fr }}
+                <small class="muted">{{ item.produit.get_unite_display }}</small>
+              </td>
+              <td class="numeric">
+                {{ item.sorties_30j|quantite_fr }}
+                <br><small class="muted">{{ item.conso_jour|quantite_fr }}/j</small>
+              </td>
+              <td class="numeric">
+                {% if item.jours_restants is not None %}
+                  <strong>{{ item.jours_restants|quantite_fr }} j</strong>
+                {% else %}
+                  <span class="muted">&gt; {{ previsions.horizon_jours }} j</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="status-cell" data-status="{{ item.risque_variant }}">{{ item.risque_label }}</span>
+              </td>
+              <td class="numeric">
+                {% if item.quantite_suggeree > 0 %}
+                  <strong>{{ item.quantite_suggeree|quantite_fr }}</strong>
+                {% else %}—{% endif %}
+              </td>
+              <td class="numeric">
+                {% if item.cout_estime > 0 %}{{ item.cout_estime|fcfa }}{% else %}—{% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="8">
+                <div class="empty-state">
+                  <h2>Aucun produit actif</h2>
+                  <p>Ajoutez des produits au catalogue pour activer les prévisions de rupture.</p>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+    {% else %}
+    <h2>Analyse détaillée par produit</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Stock / Seuil</th>
+            <th>Sorties 30 j</th>
+            <th>Autonomie</th>
+            <th>Risque</th>
+            <th>Qté suggérée</th>
+            <th>Coût estimé</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in previsions.lignes %}
+          <tr>
+            <td>
+              <strong>{{ item.produit.designation }}</strong>
+              {% if item.dernier_fournisseur_nom %}
+              <br><small class="muted">Dernier : {{ item.dernier_fournisseur_nom }}</small>
+              {% endif %}
+            </td>
+            <td class="numeric">
+              {{ item.produit.quantite_stock|quantite_fr }} / {{ item.produit.seuil_alerte|quantite_fr }}
+              <small class="muted">{{ item.produit.get_unite_display }}</small>
+            </td>
+            <td class="numeric">
+              {{ item.sorties_30j|quantite_fr }}
+              <br><small class="muted">{{ item.conso_jour|quantite_fr }}/j</small>
+            </td>
+            <td class="numeric">
+              {% if item.jours_restants is not None %}
+                <strong>{{ item.jours_restants|quantite_fr }} j</strong>
+              {% else %}
+                <span class="muted">&gt; {{ previsions.horizon_jours }} j</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="status-cell" data-status="{{ item.risque_variant }}">{{ item.risque_label }}</span>
+            </td>
+            <td class="numeric">
+              {% if item.quantite_suggeree > 0 %}
+                <strong>{{ item.quantite_suggeree|quantite_fr }}</strong>
+              {% else %}—{% endif %}
+            </td>
+            <td class="numeric">
+              {% if item.cout_estime > 0 %}{{ item.cout_estime|fcfa }}{% else %}—{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <h2>Aucun produit actif</h2>
+                <p>Ajoutez des produits au catalogue pour activer les prévisions de rupture.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

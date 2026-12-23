@@ -2,6 +2,7 @@ from decimal import InvalidOperation
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -9,7 +10,8 @@ from apps.comptes.models import Profil
 from apps.core.audit_timeline import construire_timeline_audit
 from apps.core.permissions import profils_requis
 
-from .forms import CommandeForm, FournisseurForm, LigneCommandeForm
+from .forecasting import CIBLE_COUVERTURE_DEFAUT, calculer_previsions_stock
+from .forms import CommandeForm, FournisseurForm, LigneCommandeForm, PreRemplirCommandeForm
 from .models import CommandeFournisseur, StatutCommande
 from .services import (
     ErreurApprovisionnement,
@@ -119,4 +121,65 @@ def receptionner(request, commande_id):
         messages.success(
             request, "Réception saisie; son effet sur le stock attend la validation du Responsable."
         )
+    return redirect("detail_commande", commande_id=commande.pk)
+
+
+@profils_requis(Profil.STOCK, Profil.RESPONSABLE)
+def previsions_rupture(request):
+    """Affiche l'autonomie estimée par produit et permet de pré-remplir un brouillon."""
+    try:
+        cible_jours = int(request.GET.get("cible_jours", CIBLE_COUVERTURE_DEFAUT))
+    except (TypeError, ValueError):
+        cible_jours = CIBLE_COUVERTURE_DEFAUT
+    previsions = calculer_previsions_stock(cible_jours=cible_jours)
+    form = PreRemplirCommandeForm(initial={"cible_jours": previsions["cible_jours"]})
+    return render(
+        request,
+        "approvisionnement/previsions.html",
+        {
+            "previsions": previsions,
+            "form": form,
+        },
+    )
+
+
+@profils_requis(Profil.STOCK)
+@require_POST
+def preparer_commande_prevision(request):
+    """Crée en 1 clic un brouillon de commande fournisseur avec les produits à réapprovisionner."""
+    form = PreRemplirCommandeForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Sélectionnez un fournisseur actif et une couverture valide (7 à 90 jours).")
+        return redirect("previsions_rupture")
+
+    fournisseur = form.cleaned_data["fournisseur"]
+    cible_jours = form.cleaned_data["cible_jours"]
+    previsions = calculer_previsions_stock(cible_jours=cible_jours)
+
+    selection = set(request.POST.getlist("produit_ids"))
+    lignes_a_ajouter = [
+        item
+        for item in previsions["lignes"]
+        if item["a_commander"] and (not selection or str(item["produit"].pk) in selection)
+    ]
+    if not lignes_a_ajouter:
+        messages.warning(request, "Aucun produit à réapprovisionner n'a été retenu.")
+        return redirect("previsions_rupture")
+
+    with transaction.atomic():
+        commande = creer_commande(fournisseur=fournisseur, utilisateur=request.user)
+        for item in lignes_a_ajouter:
+            produit = item["produit"]
+            ajouter_ligne_commande(
+                commande_id=commande.pk,
+                produit=produit,
+                quantite=item["quantite_suggeree"],
+                prix_unitaire=produit.prix_unitaire,
+            )
+
+    messages.success(
+        request,
+        f"Brouillon {commande.numero} pré-rempli avec {len(lignes_a_ajouter)} produit(s). "
+        "Vérifiez les quantités/prix avant de soumettre au Responsable.",
+    )
     return redirect("detail_commande", commande_id=commande.pk)
